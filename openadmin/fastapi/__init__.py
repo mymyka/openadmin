@@ -13,11 +13,12 @@ __all__ = [
     "AdminPage",
     "AdminPanel",
     "FormField",
+    "LoginReq",
     "PageDep",
     "SearchDep",
+    "Sort",
     "TableActions",
     "TableColumn",
     "TableValues",
     "reference",
-    "Sort",
 ]

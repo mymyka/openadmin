@@ -2,11 +2,13 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+from typing import Literal
+
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from openadmin import spec
-from openadmin.fastapi import AdminPage, reference
+from openadmin.fastapi import AdminPage, Sort, reference
 from openadmin.fastapi.deps import PageDep, SearchDep
 
 from ..lib import models
@@ -78,7 +80,10 @@ async def get_avg_books_per_author(session: AsyncSessionDep) -> float:
     },
 )
 async def get_all_authors(
-    session: AsyncSessionDep, pagination: PageDep, search: SearchDep
+    session: AsyncSessionDep,
+    pagination: PageDep,
+    search: SearchDep,
+    sort: Sort[Literal["id", "name", "bio", "book_count"]],
 ) -> spec.Table:
     stmt = (
         select(models.Author, func.count(models.Book.id).label("book_count"))
