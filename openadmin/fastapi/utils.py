@@ -32,6 +32,7 @@ from openadmin import spec
 
 from . import counter
 from .models import FormField, TableColumn
+from .req import SortQuery
 
 _SPECIAL_CHARS_RE = re.compile(r"[^a-zA-Z0-9\s]")
 
@@ -46,6 +47,11 @@ def get_id(seed: str) -> str:
 def get_query_params(func: Callable) -> spec.JsonSchema | None:
     dependant = _get_flat_dependant(func)
     return _object_schema(dependant.query_params)
+
+
+def get_sorting(func: Callable) -> list[str]:
+    """Columns `func` can be sorted by, from its `Sort[Literal[...]]` params."""
+    return list(dict.fromkeys(_get_flat_dependant(func).sort_columns))
 
 
 def get_form_params(func: Callable) -> spec.JsonSchema | None:
@@ -122,6 +128,7 @@ class _FlatParams:
 
     query_params: list[Any]
     body_params: list[Any]
+    sort_columns: list[str]
 
 
 def _get_flat_dependant(func: Callable) -> _FlatParams:
@@ -141,6 +148,9 @@ def _flatten_params(
     flat = _FlatParams(
         query_params=list(dependant.query_params),
         body_params=list(dependant.body_params),
+        sort_columns=list(dependant.call.columns)
+        if isinstance(dependant.call, SortQuery)
+        else [],
     )
     for sub_dependant in dependant.dependencies:
         if sub_dependant.call in visited:
@@ -148,6 +158,7 @@ def _flatten_params(
         flat_sub = _flatten_params(sub_dependant, visited)
         flat.query_params.extend(flat_sub.query_params)
         flat.body_params.extend(flat_sub.body_params)
+        flat.sort_columns.extend(flat_sub.sort_columns)
     return flat
 
 

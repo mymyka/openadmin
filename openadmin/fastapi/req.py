@@ -2,7 +2,6 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-from collections.abc import Callable
 from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
@@ -26,33 +25,42 @@ class SortParams[K: str](BaseModel):
     sort_dir: Literal["asc", "desc"] = "asc"
 
 
+class SortQuery:
+    def __init__(self, key: Any) -> None:
+        self.columns: tuple[str, ...] = get_args(key)
+        self._adapter = TypeAdapter(list[SortParams[key]])
+
+    def __call__(
+        self,
+        sort: Annotated[
+            str,
+            Query(
+                description=(
+                    "Comma-separated columns to sort by, "
+                    "prefix a column with `-` for descending, e.g. `id,-name`."
+                )
+            ),
+        ] = "",
+    ) -> list[SortParams[Any]]:
+        parts = sort.split(",") if sort else []
+        items = [
+            {
+                "sort_by": part.removeprefix("-"),
+                "sort_dir": "desc" if part.startswith("-") else "asc",
+            }
+            for part in parts
+        ]
+        try:
+            return self._adapter.validate_python(items)
+        except ValidationError as exc:
+            raise RequestValidationError(
+                [
+                    {**error, "loc": ("query", "sort", *error["loc"])}
+                    for error in exc.errors(include_url=False)
+                ]
+            ) from exc
+
 
 class Sort[K: str](list[SortParams[K]]):
-
     def __class_getitem__(cls, key: Any) -> Any:
-        return Annotated[list[SortParams[key]], Depends(cls._sort_dependency(key))]
-
-    @staticmethod
-    def _sort_dependency(key: Any) -> Callable[..., list[SortParams[Any]]]:
-        adapter = TypeAdapter(list[SortParams[key]])
-        description = (
-            'JSON list of sort params, e.g. [{"sort_by": "name", "sort_dir": "desc"}]. '
-            "Use [] for the default order."
-        )
-        if columns := get_args(key):
-            description += f" Sortable columns: {', '.join(map(str, columns))}."
-
-        def dependency(
-            sort: Annotated[str, Query(description=description)] = "[]",
-        ) -> list[SortParams[Any]]:
-            try:
-                return adapter.validate_json(sort)
-            except ValidationError as exc:
-                raise RequestValidationError(
-                    [
-                        {**error, "loc": ("query", "sort", *error["loc"])}
-                        for error in exc.errors(include_url=False)
-                    ]
-                ) from exc
-
-        return dependency
+        return Annotated[list[SortParams[key]], Depends(SortQuery(key))]

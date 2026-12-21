@@ -60,6 +60,7 @@ class AdminPage:
             "query": None,
             "body": None,
             "form": None,
+            "sorting": [],
             "refresh": refresh // timedelta(milliseconds=1)
             if refresh is not None
             else None,
@@ -477,6 +478,7 @@ class AdminPage:
             item["query"] = utils.get_query_params(func)
             item["body"] = utils.get_body_params(func)
             item["form"] = utils.get_form_params(func)
+            item["sorting"] = utils.get_sorting(func)
 
             func.__openadmin_id__ = item["id"]  # type: ignore
 
