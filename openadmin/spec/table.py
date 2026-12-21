@@ -52,6 +52,7 @@ class TableComponent(TypedDict):
     form: JsonSchema | None
     body: JsonSchema | None
     query: JsonSchema | None
+    sorting: list[str]
 
 
 TableData = Iterable[
