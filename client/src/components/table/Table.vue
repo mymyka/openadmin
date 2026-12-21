@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/pagination"
 import { isTableRow, useTable } from "@/composables/openadmin-table"
 import DataTable from "./DataTable.vue"
+import TableQueryBar from "./TableQueryBar.vue"
 
 const props = defineProps<{
 	sectionId: string
@@ -35,6 +36,9 @@ const {
 	isPlaceholderData,
 	hasSearch,
 	searchQuery,
+	hasSorting,
+	sortOptions,
+	sorting,
 	hasPagination,
 	pageIndex,
 	perPage,
@@ -57,14 +61,19 @@ const emptyMessage = computed(() => (pageIndex.value > 1 ? "No rows left." : "No
 		<DataTable
 			:columns="columns"
 			:data="data"
+			v-model:sorting="sorting"
+			:manual-sorting="hasSorting"
 			:manual-pagination="hasPagination"
 			:page-size="perPage"
 			:is-loading="isLoading"
 			:is-placeholder-data="isPlaceholderData"
 			:empty-message="emptyMessage"
 		>
-			<template v-if="hasSearch" #toolbar-start>
-				<Input v-model="searchQuery" class="max-w-sm" placeholder="Search..." />
+			<template v-if="hasSearch || hasSorting" #toolbar-start>
+				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+					<Input v-if="hasSearch" v-model="searchQuery" class="max-w-sm" placeholder="Search..." />
+					<TableQueryBar v-if="hasSorting" v-model:sorting="sorting" :options="sortOptions" />
+				</div>
 			</template>
 		</DataTable>
 

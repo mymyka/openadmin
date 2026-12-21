@@ -56,6 +56,7 @@ export const tableComponentSchema = z.object({
 	form: jsonSchemaSchema.nullable(),
 	body: jsonSchemaSchema.nullable(),
 	query: jsonSchemaSchema.nullable(),
+	sorting: z.array(z.string()),
 })
 
 export type TableComponent = z.infer<typeof tableComponentSchema>
