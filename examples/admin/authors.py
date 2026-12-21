@@ -106,7 +106,7 @@ async def get_all_authors(
     if search:
         stmt = stmt.where(full_name.ilike(f"%{search}%"))
         count_stmt = count_stmt.where(full_name.ilike(f"%{search}%"))
-    
+
     result = await session.execute(stmt)
     total = await session.execute(count_stmt)
     return {
