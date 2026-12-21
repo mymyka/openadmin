@@ -14,17 +14,22 @@ logger = getLogger(__name__)
 def apply_sorting(
     model: type[DeclarativeBase],
     query: Select,
-    sorting: Sort,
+    sorting: Sort[str],
 ) -> Select:
     for param in sorting:
-        if not hasattr(model, param.sort_by):
+        col = query.selected_columns.get(param.sort_by)
+
+        if col is None:
+            col = getattr(model, param.sort_by, None)
+
+        if col is None:
             logger.warning(
-                f"Model {model} doesn't have an attribute {param.sort_by} skipping..."
+                f"Model {model} and query doesn't have an attribute {param.sort_by} skipping..."
             )
             continue
 
         direction = asc if param.sort_dir == "asc" else desc
 
-        query = query.order_by(direction(getattr(model, param.sort_by)))
+        query = query.order_by(direction(col))
 
     return query

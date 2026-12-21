@@ -87,7 +87,12 @@ async def get_all_authors(
     sort: Sort[Literal["id", "name", "bio", "book_count"]],
 ) -> spec.Table:
     stmt = (
-        select(models.Author, func.count(models.Book.id).label("book_count"))
+        select(
+            models.Author.id,
+            models.Author.first_name.concat(' ').concat(models.Author.last_name).label('name'),
+            models.Author.bio,
+            func.count(models.Book.id).label("book_count")
+        )
         .outerjoin(models.Book, models.Book.author_id == models.Author.id)
         .group_by(models.Author.id)
         .offset((pagination.page - 1) * pagination.per_page)
