@@ -19,7 +19,7 @@ def apply_sorting(
     for param in sorting:
         if not hasattr(model, param.sort_by):
             logger.warning(
-                f"Model {model} doesn't have an atribute {param.sort_by} skipping..."
+                f"Model {model} doesn't have an attribute {param.sort_by} skipping..."
             )
             continue
 
