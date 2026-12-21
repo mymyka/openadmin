@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from openadmin import spec
+from openadmin import sqlalchemy as sa_admin
 from openadmin.fastapi import AdminPage, Sort, reference
 from openadmin.fastapi.deps import PageDep, SearchDep
 
@@ -92,6 +93,7 @@ async def get_all_authors(
         .offset((pagination.page - 1) * pagination.per_page)
         .limit(pagination.per_page)
     )
+    stmt = sa_admin.apply_sorting(models.Author, stmt, sort)
     count_stmt = select(func.count(models.Author.id))
     if search:
         full_name = models.Author.first_name + " " + models.Author.last_name

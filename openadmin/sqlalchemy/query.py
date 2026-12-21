@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 from logging import getLogger
-from typing import Literal
 
 from openadmin.fastapi import Sort
 from sqlalchemy import Select, asc, desc
@@ -13,7 +12,9 @@ logger = getLogger(__name__)
 
 
 def apply_sorting(
-    model: DeclarativeBase, query: Select, sorting: Sort[Literal["a"]]
+    model: type[DeclarativeBase],
+    query: Select,
+    sorting: Sort,
 ) -> Select:
     for param in sorting:
         if not hasattr(model, param.sort_by):
