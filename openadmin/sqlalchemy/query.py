@@ -14,7 +14,7 @@ logger = getLogger(__name__)
 def apply_sorting(
     model: type[DeclarativeBase],
     query: Select,
-    sorting: Sort[str],
+    sorting: Sort,
 ) -> Select:
     for param in sorting:
         col = query.selected_columns.get(param.sort_by)
