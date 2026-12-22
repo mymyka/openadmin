@@ -3,17 +3,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from starlette.types import Lifespan
 
-from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from fastapi import params as fastapi_params
+from openadmin import security as admin_security
 from openadmin import spec
 from openadmin.auth import AdminAuth, create_authenticate_dep
 from openadmin.workspaces import AdminWorkspaces
-from openadmin import security
 
 from . import exc_handler, utils
 from .admin_page import AdminPage
@@ -29,7 +29,7 @@ class AdminPanel:
         description: str | None = None,
         auth: AdminAuth | None = None,
         workspaces: AdminWorkspaces | None = None,
-        security: security.AdminSecurity | None = None,
+        security: admin_security.AdminSecurity | None = None,
         lifespan: Lifespan[FastAPI] | None = None,
         dependencies: Sequence[fastapi_params.Depends] | None = None,
     ) -> None:
@@ -39,7 +39,7 @@ class AdminPanel:
         self.sections: list[spec.Section] = []
         self.auth = auth
         self.workspaces = workspaces
-        self.security = security
+        self.security = security or admin_security.AdminSecurity()
 
         self.app = FastAPI(
             exception_handlers={
@@ -65,14 +65,17 @@ class AdminPanel:
         self.__mount_initial_routes()
 
     @property
-    def spec(self) -> spec.Spec:
-        return {
-            "id": f"{utils.get_id(self.name)}",
-            "name": self.name,
-            "version": self.version,
-            "description": self.description,
-            "sections": self.sections,
-        }
+    def create_spec_route(self) -> Callable[[], spec.Spec]:
+        def _(security=Depends(self.security.permitions_func)) -> spec.Spec:
+            return {
+                "id": f"{utils.get_id(self.name)}",
+                "name": self.name,
+                "version": self.version,
+                "description": self.description,
+                "sections": self.sections,
+            }
+
+        return _
 
     def section(
         self,
@@ -107,7 +110,7 @@ class AdminPanel:
             response_model=spec.Spec,
             summary="Get the OpenAdmin specification",
             description="Returns the OpenAdmin specification for this admin panel.",
-        )(lambda: self.spec)
+        )(self.create_spec_route)
 
         self.frontend_router.frontend(
             "/", directory=str(_FRONTEND_DIR), fallback="index.html"
