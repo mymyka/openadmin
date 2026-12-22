@@ -28,6 +28,7 @@ class AdminPage:
         self.icon: spec.Icon | None = icon
         self.color: spec.Color | None = color
         self.components: list[spec.Component] = []
+        self.__openadmin_id__ = self.id  # type: ignore
 
         self.router = APIRouter(
             prefix=f"/{self.id}",

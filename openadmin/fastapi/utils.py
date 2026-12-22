@@ -210,7 +210,7 @@ def _unwrappable_schema(fields: list[Any]) -> spec.JsonSchema | None:
     if not _should_embed(fields):
         field = fields[0]
         annotation = Annotated[field.field_info.annotation, field.field_info]
-        return cast(spec.JsonSchema, TypeAdapter(annotation).json_schema())
+        return cast(spec.JsonSchema, TypeAdapter(annotation).json_schema())  # type: ignore
 
     return _object_schema(fields)
 

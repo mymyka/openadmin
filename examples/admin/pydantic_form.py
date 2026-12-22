@@ -10,7 +10,8 @@ from fastapi import Form, UploadFile
 from pydantic import BaseModel
 
 from openadmin import spec
-from openadmin.fastapi import AdminPage, FormField, reference
+from openadmin.fastapi import AdminPage, FormField
+from openadmin.ref import reference
 
 from ..lib import models
 from ..lib.database import AsyncSessionDep

@@ -28,7 +28,7 @@ class SortParams[K: str](BaseModel):
 class SortQuery:
     def __init__(self, key: Any) -> None:
         self.columns: tuple[str, ...] = get_args(key)
-        self._adapter = TypeAdapter(list[SortParams[key]])
+        self._adapter = TypeAdapter(list[SortParams[key]])  # type: ignore
 
     def __call__(
         self,

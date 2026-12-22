@@ -13,6 +13,7 @@ from fastapi import params as fastapi_params
 from openadmin import spec
 from openadmin.auth import AdminAuth, create_authenticate_dep
 from openadmin.workspaces import AdminWorkspaces
+from openadmin import security
 
 from . import exc_handler, utils
 from .admin_page import AdminPage
@@ -28,6 +29,7 @@ class AdminPanel:
         description: str | None = None,
         auth: AdminAuth | None = None,
         workspaces: AdminWorkspaces | None = None,
+        security: security.AdminSecurity | None = None,
         lifespan: Lifespan[FastAPI] | None = None,
         dependencies: Sequence[fastapi_params.Depends] | None = None,
     ) -> None:
@@ -37,6 +39,7 @@ class AdminPanel:
         self.sections: list[spec.Section] = []
         self.auth = auth
         self.workspaces = workspaces
+        self.security = security
 
         self.app = FastAPI(
             exception_handlers={

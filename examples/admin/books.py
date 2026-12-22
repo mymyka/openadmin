@@ -16,8 +16,8 @@ from openadmin.fastapi import (
     FormField,
     PageDep,
     SearchDep,
-    reference,
 )
+from openadmin.ref import reference
 
 from ..lib import models
 from ..lib.database import AsyncSessionDep

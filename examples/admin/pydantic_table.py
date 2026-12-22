@@ -17,8 +17,8 @@ from openadmin.fastapi import (
     TableActions,
     TableColumn,
     TableValues,
-    reference,
 )
+from openadmin.ref import reference
 
 from ..lib import models
 from ..lib.database import AsyncSessionDep

@@ -9,8 +9,9 @@ from sqlalchemy import func, select
 
 from openadmin import spec
 from openadmin import sqlalchemy as sa_admin
-from openadmin.fastapi import AdminPage, Sort, reference
+from openadmin.fastapi import AdminPage, Sort
 from openadmin.fastapi.deps import PageDep, SearchDep
+from openadmin.ref import reference
 
 from ..lib import models
 from ..lib.database import AsyncSessionDep
