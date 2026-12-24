@@ -1,6 +1,6 @@
 [project]
 name = "openadmin"
-version = "0.7.26"
+version = "0.8.0"
 description = "Add your description here"
 authors = [
   { name="Mykyta Kasianenko", email="mykytakasianenko@gmail.com" },

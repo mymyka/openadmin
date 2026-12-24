@@ -759,7 +759,7 @@ wheels = [
 
 [[package]]
 name = "openadmin"
-version = "0.7.26"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
