@@ -2,7 +2,18 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+import asyncio
+import base64
+from statistics import mean, median
+
+import plotly.graph_objects as go
+from plotly.colors import qualitative, sample_colorscale
+from sqlalchemy import func, select
+
 from openadmin import fastapi, spec
+
+from ..lib import models
+from ..lib.database import AsyncSessionDep
 
 page = fastapi.AdminPage("Docs", icon="dock")
 
@@ -169,4 +180,138 @@ clutter the page.
 
 That wraps up the three-part Markdown guide. Thanks for reading all the
 way to the end!
+"""
+
+
+GRID_COLOR = "rgba(135,135,135,0.25)"
+
+
+async def chart_image(alt: str, trace: go.Bar) -> str:
+    """Render a bar trace as a PNG embedded in a markdown image."""
+    figure = go.Figure(trace)
+    # Transparent background and gray text stay readable in light and dark themes
+    figure.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={"color": "#878787", "size": 14},
+        margin={"l": 0, "r": 0, "t": 0, "b": 0},
+        barcornerradius=4,
+    )
+    figure.update_xaxes(gridcolor=GRID_COLOR, zeroline=False, automargin=True)
+    figure.update_yaxes(gridcolor=GRID_COLOR, zeroline=False, automargin=True)
+    if trace.orientation == "h":
+        figure.update_yaxes(autorange="reversed", ticksuffix="  ", showgrid=False)
+    else:
+        figure.update_xaxes(showgrid=False)
+
+    # Rendering is slow and blocking, so keep it off the event loop
+    png = await asyncio.to_thread(
+        figure.to_image, format="png", width=600, height=360, scale=2
+    )
+    return f"![{alt}](data:image/png;base64,{base64.b64encode(png).decode()})"
+
+
+@page.markdown("Catalog Report", icon="chart-column", color="blue")
+async def get_catalog_report(session: AsyncSessionDep) -> str:
+    book_count = func.count(models.BookToGenre.book_id)
+    genres = (
+        await session.execute(
+            select(models.Genre.name, book_count)
+            .join(models.BookToGenre, models.BookToGenre.genre_id == models.Genre.id)
+            .group_by(models.Genre.id, models.Genre.name)
+            .order_by(book_count.desc())
+            .limit(10)
+        )
+    ).all()
+
+    decade = (models.Book.published_year // 10) * 10
+    decades = (
+        await session.execute(
+            select(decade, func.count(models.Book.id))
+            .where(models.Book.published_year.isnot(None))
+            .group_by(decade)
+            .order_by(decade)
+        )
+    ).all()
+
+    genre_chart, decade_chart = await asyncio.gather(
+        chart_image(
+            "Bar chart of books per genre",
+            go.Bar(
+                x=[count for _, count in genres],
+                y=[name for name, _ in genres],
+                orientation="h",
+                marker={"color": qualitative.Vivid[: len(genres)]},
+            ),
+        ),
+        chart_image(
+            "Bar chart of books per publication decade",
+            go.Bar(
+                x=[f"{year}s" for year, _ in decades],
+                y=[count for _, count in decades],
+                marker={
+                    "color": sample_colorscale(
+                        "Plasma",
+                        [0.2 + 0.75 * i / len(decades) for i in range(len(decades))],
+                    )
+                },
+            ),
+        ),
+    )
+
+    all_years = await session.scalars(select(models.Book.published_year))
+    years = [year for year in all_years if year is not None]
+    total_books = (
+        await session.execute(select(func.count(models.Book.id)))
+    ).scalar_one()
+
+    top_genre, top_count = genres[0]
+    last_genre, last_count = genres[-1]
+    peak_decade, peak_count = max(decades, key=lambda row: row[1])
+    low_decade, low_count = min(decades, key=lambda row: row[1])
+
+    return f"""# Catalog Report
+
+## Summary
+
+This report looks at **{total_books:,} books** by genre and publication year.
+**{top_genre}** is the most frequent genre, and the **{peak_decade}s** are the
+decade with the most books.
+
+| Metric | Value |
+| :--- | ---: |
+| Books in catalog | {total_books:,} |
+| Books with a publication year | {len(years):,} ({len(years) / total_books:.1%}) |
+| Publication range | {min(years)}–{max(years)} |
+| Median publication year | {median(years):.0f} |
+| Mean books per decade | {mean(count for _, count in decades):.1f} |
+
+## Genre distribution
+
+{genre_chart}
+
+*Figure 1. Ten most frequent genres. A book can belong to several genres.*
+
+- **{top_genre}** appears on {top_count} books ({top_count / total_books:.1%} of the catalog).
+- **{last_genre}**, in tenth place, appears on {last_count} books.
+- The gap between first and tenth place is {top_count - last_count} books.
+
+## Publication timeline
+
+{decade_chart}
+
+*Figure 2. Books per publication decade.*
+
+- The peak is the **{peak_decade}s** with {peak_count} books.
+- The lowest is the **{low_decade}s** with {low_count} books.
+- The first and last decades may be only partly covered, so compare them with care.
+
+## Method
+
+1. Genre counts come from the book–genre links, grouped by genre.
+2. Publication years are grouped into ten-year bins.
+3. Books without a publication year are left out of Figure 2 and the year statistics.
+
+> **Note:** this is generated sample data, so the patterns say nothing about real
+> publishing trends.
 """

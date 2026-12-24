@@ -14,10 +14,5 @@ sec = security.AdminSecurity()
 @sec.permissions()
 async def permissions(req: Request) -> security.Permissions:
     return {
-        "default": "deny",
-        "allow": ref.reference_all(
-            books.page,
-            authors.page,
-            publishers.page,
-        ),
+        "default": "allow",
     }
