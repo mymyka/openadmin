@@ -106,7 +106,7 @@ class AdminAuth:
     def __create_default_authenticate(
         self,
     ) -> Callable[..., None | Awaitable[None]]:
-        def _():
+        def _(_: Request):
             return None
 
         return _
