@@ -11,8 +11,9 @@ from fastapi import Body, Depends, Form, Query
 from pydantic import BaseModel
 
 from openadmin import spec
-from openadmin.fastapi import AdminPage, reference
+from openadmin.fastapi import AdminPage
 from openadmin.fastapi.deps import PageDep, SearchDep
+from openadmin.ref import reference
 
 page = AdminPage(
     "Control Panel",

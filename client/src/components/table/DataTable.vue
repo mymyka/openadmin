@@ -5,8 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts" generic="TData extends RowData">
-import { Columns3 } from "@lucide/vue"
-import type { Cell, ColumnDef, Header, HeaderGroup, Row, RowData } from "@tanstack/vue-table"
+import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, Columns3 } from "@lucide/vue"
+import type {
+	Cell,
+	ColumnDef,
+	Header,
+	HeaderGroup,
+	Row,
+	RowData,
+	SortingState,
+} from "@tanstack/vue-table"
 import { FlexRender, useTable as useTanStackTable } from "@tanstack/vue-table"
 import { useSortable } from "@vueuse/integrations/useSortable"
 import { type ComponentPublicInstance, computed, ref } from "vue"
@@ -25,6 +33,8 @@ const props = withDefaults(
 	defineProps<{
 		columns: ColumnDef<DataTableFeatures, TData>[]
 		data: TData[]
+		/** Rows are sorted by the backend, so the table must not re-sort them client-side. */
+		manualSorting?: boolean
 		manualPagination?: boolean
 		/** Rows per page, used to keep the table's height stable across page/search transitions. */
 		pageSize?: number
@@ -37,6 +47,8 @@ const props = withDefaults(
 	{ emptyMessage: "No results." },
 )
 
+const sorting = defineModel<SortingState>("sorting", { default: () => [] })
+
 const table = useTanStackTable({
 	features,
 	get data() {
@@ -47,6 +59,22 @@ const table = useTanStackTable({
 	},
 	get manualPagination() {
 		return props.manualPagination
+	},
+	get manualSorting() {
+		return props.manualSorting
+	},
+	// Cycle none → asc → desc → none for every column, instead of guessing from the cell values.
+	sortDescFirst: false,
+	// Every header click adds to the existing sort (or cycles that column in place) rather than
+	// replacing it, so the query bar's chips and the headers always agree.
+	isMultiSortEvent: () => true,
+	state: {
+		get sorting() {
+			return sorting.value
+		},
+	},
+	onSortingChange: (updater) => {
+		sorting.value = typeof updater === "function" ? updater(sorting.value) : updater
 	},
 })
 
@@ -61,6 +89,19 @@ const getHeader = (headerGroup: TableHeaderGroup, id: string): TableHeader | und
 
 const getDataHeaders = (headerGroup: TableHeaderGroup): TableHeader[] =>
 	headerGroup.headers.filter((header) => !FIXED_COLUMN_IDS.has(header.column.id))
+
+const getAriaSort = (header: TableHeader) => {
+	if (!header.column.getCanSort()) return undefined
+	const direction = header.column.getIsSorted()
+	if (!direction) return "none"
+	return direction === "asc" ? "ascending" : "descending"
+}
+
+const onSortKeydown = (header: TableHeader, event: KeyboardEvent) => {
+	if (event.key !== "Enter" && event.key !== " ") return
+	event.preventDefault()
+	header.column.getToggleSortingHandler()?.(event)
+}
 
 const getCell = (row: TableRow, id: string): Cell<DataTableFeatures, TData> | undefined =>
 	row.getVisibleCells().find((cell) => cell.column.id === id)
@@ -196,7 +237,7 @@ useSortable(() => headerRowEl, dataColumnIds, {
 
 <template>
 	<div class="flex flex-col gap-2">
-		<div class="flex items-center gap-2">
+		<div class="flex items-start gap-2">
 			<slot name="toolbar-start" />
 
 			<DropdownMenu>
@@ -256,10 +297,45 @@ useSortable(() => headerRowEl, dataColumnIds, {
 							>
 								<div
 									role="columnheader"
+									:aria-sort="getAriaSort(header)"
 									class="text-muted-foreground flex h-10 min-w-0 cursor-grab items-center truncate px-4 text-xs font-semibold tracking-wide active:cursor-grabbing"
 									:class="{ 'bg-muted': header.column.id === draggedColumnId }"
 								>
-									<FlexRender v-if="!header.isPlaceholder" :header="header" />
+									<!--
+										A div rather than a <button>: the header is a SortableJS drag handle, and
+										Firefox won't start a native drag from a button inside a draggable parent.
+									-->
+									<div
+										v-if="header.column.getCanSort() && !header.isPlaceholder"
+										role="button"
+										tabindex="0"
+										title="Click to sort: ascending, descending, off"
+										class="group hover:text-foreground focus-visible:ring-ring/50 -mx-1.5 flex min-w-0 items-center gap-1.5 rounded px-1.5 py-1 outline-none focus-visible:ring-[3px]"
+										:class="{ 'text-foreground': header.column.getIsSorted() }"
+										@click="header.column.getToggleSortingHandler()?.($event)"
+										@keydown="onSortKeydown(header, $event)"
+									>
+										<FlexRender :header="header" />
+										<ArrowUpIcon
+											v-if="header.column.getIsSorted() === 'asc'"
+											class="size-3.5 shrink-0"
+										/>
+										<ArrowDownIcon
+											v-else-if="header.column.getIsSorted() === 'desc'"
+											class="size-3.5 shrink-0"
+										/>
+										<ChevronsUpDownIcon
+											v-else
+											class="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-60 group-focus-visible:opacity-60"
+										/>
+										<span
+											v-if="sorting.length > 1 && header.column.getIsSorted()"
+											class="-ml-1 text-[10px] font-medium tabular-nums"
+										>
+											{{ header.column.getSortIndex() + 1 }}
+										</span>
+									</div>
+									<FlexRender v-else-if="!header.isPlaceholder" :header="header" />
 								</div>
 							</ResizablePanel>
 						</template>

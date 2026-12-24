@@ -2,10 +2,11 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import timedelta
 
 from fastapi import APIRouter
+from fastapi import params as fastapi_params
 from openadmin import spec
 
 from . import utils
@@ -19,6 +20,7 @@ class AdminPage:
         icon: spec.Icon | None = None,
         color: spec.Color | None = None,
         description: str | None = None,
+        dependencies: Sequence[fastapi_params.Depends] | None = None,
     ) -> None:
         self.id = utils.get_id(name)
         self.name = name
@@ -26,9 +28,11 @@ class AdminPage:
         self.icon: spec.Icon | None = icon
         self.color: spec.Color | None = color
         self.components: list[spec.Component] = []
+        self.__openadmin_id__ = self.id  # type: ignore
 
         self.router = APIRouter(
             prefix=f"/{self.id}",
+            dependencies=dependencies,
         )
 
     def table(
@@ -57,6 +61,7 @@ class AdminPage:
             "query": None,
             "body": None,
             "form": None,
+            "sorting": [],
             "refresh": refresh // timedelta(milliseconds=1)
             if refresh is not None
             else None,
@@ -464,13 +469,17 @@ class AdminPage:
 
     def __create_table_admin_decorator(
         self,
-        item: spec.Component,
+        item: spec.TableComponent,
         fastapi_decorator: Callable,
     ):
         def _(func: Callable[..., spec.Table | Awaitable[spec.Table]]) -> Callable:
+            item["columns"] = utils.merge_config(
+                utils.get_table_columns(func), item["columns"]
+            )
             item["query"] = utils.get_query_params(func)
             item["body"] = utils.get_body_params(func)
             item["form"] = utils.get_form_params(func)
+            item["sorting"] = utils.get_sorting(func)
 
             func.__openadmin_id__ = item["id"]  # type: ignore
 
@@ -496,10 +505,13 @@ class AdminPage:
 
     def __create_form_admin_decorator(
         self,
-        item: spec.Component,
+        item: spec.FormComponent,
         fastapi_decorator: Callable,
     ):
         def _(func: Callable[..., spec.Form | Awaitable[spec.Form]]) -> Callable:
+            item["fields"] = utils.merge_config(
+                utils.get_form_fields(func), item["fields"]
+            )
             item["query"] = utils.get_query_params(func)
             item["body"] = utils.get_body_params(func)
             item["form"] = utils.get_form_params(func)

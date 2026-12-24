@@ -7,18 +7,28 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
+from .req import LoginReq
+from .res import Profile
+
 
 class AdminAuth:
     def __init__(self) -> None:
         self.router = APIRouter()
+
         self.authenticate_func: Callable[[Request], None | Awaitable[None]] = (
             self.__create_default_authenticate()
         )
+
         self.login_func: Callable[[Any], None | Awaitable[None]] = (
             self.__create_default_login()
         )
+
         self.logout_func: Callable[[Any], None | Awaitable[None]] = (
             self.__create_default_logout()
+        )
+
+        self.profile_func: Callable[[Any], Profile | Awaitable[Profile]] = (
+            self.__create_default_profile()
         )
 
     def login(self):
@@ -29,6 +39,9 @@ class AdminAuth:
 
     def logout(self):
         return self.__create_logout_decorator()
+
+    def profile(self):
+        return self.__create_profile_decorator()
 
     def __create_login_decorator(
         self,
@@ -69,14 +82,50 @@ class AdminAuth:
 
         return _
 
+    def __create_profile_decorator(
+        self,
+    ):
+        def _(
+            func: Callable[..., Profile | Awaitable[Profile]],
+        ) -> Callable:
+
+            self.profile_func = func
+
+            return func
+
+        return _
+
     def __create_default_login(
         self,
-    ) -> Callable[[Any], None | Awaitable[None]]: ...
+    ) -> Callable[..., None | Awaitable[None]]:
+        def _(_: Request, __: LoginReq):
+            return
+
+        return _
 
     def __create_default_authenticate(
         self,
-    ) -> Callable[[Request], None | Awaitable[None]]: ...
+    ) -> Callable[..., None | Awaitable[None]]:
+        def _(_: Request):
+            return None
+
+        return _
 
     def __create_default_logout(
         self,
-    ) -> Callable[[Any], None | Awaitable[None]]: ...
+    ) -> Callable[..., None | Awaitable[None]]:
+        def _():
+            return None
+
+        return _
+
+    def __create_default_profile(
+        self,
+    ) -> Callable[..., Profile | Awaitable[Profile]]:
+        def _() -> Profile:
+            return {
+                "avatar": "",
+                "username": "Default user",
+            }
+
+        return _

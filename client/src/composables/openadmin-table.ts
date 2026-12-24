@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { keepPreviousData, useQuery } from "@tanstack/vue-query"
-import { type ColumnDef, createColumnHelper } from "@tanstack/vue-table"
+import { type ColumnDef, createColumnHelper, type SortingState } from "@tanstack/vue-table"
 import { Icon } from "@iconify/vue"
 import { computed, h, type MaybeRefOrGetter, ref, toValue, watch } from "vue"
 import DataTableDropDown from "@/components/table/DataTableDropDown.vue"
@@ -50,6 +50,24 @@ export const useTable = ({
 		pageIndex.value = 1
 	})
 
+	const sortableColumns = computed(() => new Set(table.value?.sorting ?? []))
+
+	const hasSorting = computed(() => sortableColumns.value.size > 0)
+
+	/** Sortable columns with their display labels, in the order the backend lists them. */
+	const sortOptions = computed(() =>
+		(table.value?.sorting ?? []).map((id) => ({
+			id,
+			label: table.value?.columns?.[id]?.label ?? id,
+		})),
+	)
+
+	const sorting = ref<SortingState>([])
+
+	watch(sorting, () => {
+		pageIndex.value = 1
+	})
+
 	const hasPagination = computed(() => {
 		const properties = table.value?.query?.properties
 		return !!properties && "page" in properties && "per_page" in properties
@@ -60,6 +78,14 @@ export const useTable = ({
 
 		if (hasSearch.value && searchQuery.value) {
 			params.set("search", searchQuery.value)
+		}
+
+		// `sort=id,-name`: comma-separated columns in priority order, `-` prefix for descending.
+		const sort = sorting.value
+			.filter(({ id }) => sortableColumns.value.has(id))
+			.map(({ id, desc }) => (desc ? `-${id}` : id))
+		if (hasSorting.value && sort.length > 0) {
+			params.set("sort", sort.join(","))
 		}
 
 		if (hasPagination.value) {
@@ -146,6 +172,7 @@ export const useTable = ({
 					id: key,
 					size: 100 / (columnKeys.value.length || 1),
 					minSize: 10,
+					enableSorting: sortableColumns.value.has(key),
 					header: () =>
 						h("div", { class: "flex items-center gap-1.5" }, [
 							column?.icon
@@ -265,8 +292,11 @@ export const useTable = ({
 		isFetching,
 		isPlaceholderData,
 		hasSearch,
+		hasSorting,
+		sortOptions,
 		hasPagination,
 		searchQuery,
+		sorting,
 		pageIndex,
 		perPage,
 		total,

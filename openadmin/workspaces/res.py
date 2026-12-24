@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 OpenAdmin
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+from typing import NotRequired, TypedDict
+
+
+class Workspace(TypedDict):
+    id: str
+    name: str
+    avatar: NotRequired[str]
+    description: NotRequired[str]
