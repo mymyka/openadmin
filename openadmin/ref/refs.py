@@ -6,6 +6,11 @@ from typing import Any
 
 
 def reference(func: Any) -> str:
+    if not hasattr(func, "__openadmin_id__"):
+        raise ValueError(
+            f"Object {func} doesn't have __openadmin_id__ value. It is likly not a component or admin page"
+        )
+
     return func.__openadmin_id__  # type: ignore
 
 
