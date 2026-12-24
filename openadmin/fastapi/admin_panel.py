@@ -37,7 +37,7 @@ class AdminPanel:
         self.name = name
         self.description = description
         self.sections: list[spec.Section] = []
-        self.auth = auth
+        self.auth = auth or AdminAuth()
         self.workspaces = workspaces
         self.security = security or admin_security.AdminSecurity()
 
@@ -51,15 +51,21 @@ class AdminPanel:
         )
         self.frontend_router = APIRouter()
         self.api_router = APIRouter(
-            dependencies=[create_authenticate_dep(self.auth.authenticate_func)]
-            if self.auth
-            else None
+            dependencies=[
+                create_authenticate_dep(self.auth.authenticate_func),
+            ]
         )
         self.auth_router = APIRouter()
         self.workspaces_router = APIRouter(
-            dependencies=[create_authenticate_dep(self.auth.authenticate_func)]
-            if self.auth
-            else None
+            dependencies=[
+                create_authenticate_dep(self.auth.authenticate_func),
+            ]
+        )
+        self.components_router = APIRouter(
+            dependencies=[
+                create_authenticate_dep(self.auth.authenticate_func),
+                admin_security.create_security_verification_dependency(self.security),
+            ]
         )
 
         self.__mount_initial_routes()
@@ -136,7 +142,7 @@ class AdminPanel:
         )
 
         for page in pages:
-            self.app.include_router(
+            self.components_router.include_router(
                 prefix=f"/{section_id}",
                 router=page.router,
                 tags=[name],
@@ -202,6 +208,10 @@ class AdminPanel:
         self.app.include_router(
             prefix="/api",
             router=self.api_router,
+        )
+        self.app.include_router(
+            prefix="",
+            router=self.components_router,
         )
         self.app.include_router(
             self.frontend_router,

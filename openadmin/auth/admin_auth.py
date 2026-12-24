@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 
+from .req import LoginReq
 from .res import Profile
 
 
@@ -96,16 +97,35 @@ class AdminAuth:
 
     def __create_default_login(
         self,
-    ) -> Callable[[Any], None | Awaitable[None]]: ...
+    ) -> Callable[..., None | Awaitable[None]]:
+        def _(_: Request, __: LoginReq):
+            return
+
+        return _
 
     def __create_default_authenticate(
         self,
-    ) -> Callable[[Request], None | Awaitable[None]]: ...
+    ) -> Callable[..., None | Awaitable[None]]:
+        def _():
+            return None
+
+        return _
 
     def __create_default_logout(
         self,
-    ) -> Callable[[Any], None | Awaitable[None]]: ...
+    ) -> Callable[..., None | Awaitable[None]]:
+        def _():
+            return None
+
+        return _
 
     def __create_default_profile(
         self,
-    ) -> Callable[[Any], Profile | Awaitable[Profile]]: ...
+    ) -> Callable[..., Profile | Awaitable[Profile]]:
+        def _() -> Profile:
+            return {
+                "avatar": "",
+                "username": "Default user",
+            }
+
+        return _
