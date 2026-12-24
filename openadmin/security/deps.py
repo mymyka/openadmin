@@ -13,6 +13,9 @@ def create_security_verification_dependency(security: AdminSecurity):
         request: Request,
         permitions: Permissions = Depends(security.permitions_func),
     ) -> None:
+        if request.url.path.endswith("/api/openadmin.json"):
+            return
+
         page_id, _, component_id = request.url.path.rstrip("/").split("/")[-3:]
         ids = {page_id, component_id}
 
