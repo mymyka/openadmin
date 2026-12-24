@@ -27,4 +27,4 @@ def create_security_verification_dependency(security: AdminSecurity):
             detail="You don't have permission to access this component",
         )
 
-    return _
+    return Depends(_)
