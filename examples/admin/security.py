@@ -6,11 +6,18 @@ from fastapi import Request
 
 from openadmin import ref, security
 
-from . import books
+from . import authors, books, publishers
 
 sec = security.AdminSecurity()
 
 
 @sec.permissions()
 async def permissions(req: Request) -> security.Permissions:
-    return {"default": "allow", "deny": ref.reference_all(books.page)}
+    return {
+        "default": "deny",
+        "allow": ref.reference_all(
+            books.page,
+            authors.page,
+            publishers.page,
+        ),
+    }
