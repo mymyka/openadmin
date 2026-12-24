@@ -23,6 +23,7 @@ from .admin import (
     pydantic_form,
     pydantic_table,
     reports,
+    security,
     tags,
     weekdays,
     workspaces,
@@ -45,6 +46,7 @@ admin_panel = AdminPanel(
     "Book Library Admin",
     description="Manage and explore the book catalog",
     auth=auth.auth,
+    security=security.sec,
     workspaces=workspaces.admin_workspaces,
     lifespan=lifespan.admin_panel_lifespan,
 )

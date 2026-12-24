@@ -66,13 +66,51 @@ class AdminPanel:
 
     @property
     def create_spec_route(self) -> Callable[[], spec.Spec]:
-        def _(security=Depends(self.security.permitions_func)) -> spec.Spec:
+        def _(
+            permitions: admin_security.Permissions = Depends(
+                self.security.permitions_func
+            ),
+        ) -> spec.Spec:
+            sections = []
+
+            for section in self.sections:
+                pages = []
+
+                for page in section["pages"]:
+                    components = []
+
+                    for component in page["components"]:
+                        if component["id"] in permitions.get("deny", []):
+                            continue
+
+                        if (
+                            component["id"] in permitions.get("allow", [])
+                            or permitions.get("default") == "allow"
+                            or page["id"] in permitions.get("allow", [])
+                        ):
+                            components.append(component)
+
+                    if page["id"] in permitions.get("deny", []):
+                        continue
+
+                    if (
+                        page["id"] in permitions.get("allow", [])
+                        or permitions.get("default") == "allow"
+                        or len(components) > 0
+                    ):
+                        pages.append({**page, "components": components})
+
+                if len(pages) == 0:
+                    continue
+
+                sections.append({**section, "pages": pages})
+
             return {
                 "id": f"{utils.get_id(self.name)}",
                 "name": self.name,
                 "version": self.version,
                 "description": self.description,
-                "sections": self.sections,
+                "sections": sections,
             }
 
         return _
