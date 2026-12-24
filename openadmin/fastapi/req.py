@@ -62,5 +62,5 @@ class SortQuery:
 
 
 class Sort[K: str](list[SortParams[K]]):
-    def __class_getitem__(cls, key: Any) -> Any:
+    def __class_getitem__(_cls, key: Any) -> Any:
         return Annotated[list[SortParams[key]], Depends(SortQuery(key))]

@@ -11,7 +11,7 @@ from .types import Permissions
 def create_security_verification_dependency(security: AdminSecurity):
     def _(
         request: Request,
-        permitions: Permissions = Depends(security.permitions_func),
+        permissions: Permissions = Depends(security.permissions_func),
     ) -> None:
         if request.url.path.endswith("/api/openadmin.json"):
             return
@@ -19,9 +19,9 @@ def create_security_verification_dependency(security: AdminSecurity):
         page_id, _, component_id = request.url.path.rstrip("/").split("/")[-3:]
         ids = {page_id, component_id}
 
-        if ids.isdisjoint(permitions.get("deny", [])) and (
-            permitions.get("default") == "allow"
-            or not ids.isdisjoint(permitions.get("allow", []))
+        if ids.isdisjoint(permissions.get("deny", [])) and (
+            permissions.get("default") == "allow"
+            or not ids.isdisjoint(permissions.get("allow", []))
         ):
             return
 

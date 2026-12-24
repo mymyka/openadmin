@@ -10,7 +10,7 @@ from .types import Permissions
 
 class AdminSecurity:
     def __init__(self) -> None:
-        self.permitions_func: Callable[[Any], Permissions | Awaitable[Permissions]] = (
+        self.permissions_func: Callable[[Any], Permissions | Awaitable[Permissions]] = (
             self.__create_default_profile()
         )
 
@@ -19,7 +19,7 @@ class AdminSecurity:
             func: Callable[..., Permissions | Awaitable[Permissions]],
         ) -> Callable:
 
-            self.permitions_func = func
+            self.permissions_func = func
 
             return func
 
