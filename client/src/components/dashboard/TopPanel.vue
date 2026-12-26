@@ -20,10 +20,11 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { useColor } from "@/composables/colors"
+import { useForm } from "@/composables/openadmin-form"
 import { usePageSpec } from "@/composables/openadmin-page"
 import { useSectionSpec } from "@/composables/openadmin-section"
-import { useForm } from "@/composables/openadmin-form"
-import { useColor } from "@/composables/colors"
+import { activePicker } from "@/composables/reference-picker"
 
 const route = useRoute()
 
@@ -54,13 +55,40 @@ const { style } = useColor(() => form.value?.color || "slate")
 					</BreadcrumbPage>
 				</BreadcrumbItem>
 
-				<BreadcrumbSeparator v-if="form" />
-				<BreadcrumbItem v-if="form">
-					<BreadcrumbPage class="flex items-center gap-1.5">
-						<Icon v-if="form.icon" :icon="`lucide:${form.icon}`" :class="style.text" />
-						{{ form.name }}
-					</BreadcrumbPage>
-				</BreadcrumbItem>
+				<template v-if="activePicker">
+					<BreadcrumbSeparator />
+					<BreadcrumbItem>
+						<button
+							type="button"
+							class="text-muted-foreground hover:text-foreground flex items-center gap-1.5"
+							@click="activePicker.close()"
+						>
+							<Icon v-if="activePicker.owner.icon" :icon="`lucide:${activePicker.owner.icon}`" />
+							{{ activePicker.owner.name }}
+						</button>
+					</BreadcrumbItem>
+					<BreadcrumbSeparator />
+					<BreadcrumbItem>
+						<BreadcrumbPage class="flex items-center gap-1.5">
+							<Icon
+								v-if="activePicker.field.icon"
+								:icon="`lucide:${activePicker.field.icon}`"
+								:class="useColor(activePicker.field.color ?? 'slate').style.value.text"
+							/>
+							{{ activePicker.field.name }}
+						</BreadcrumbPage>
+					</BreadcrumbItem>
+				</template>
+
+				<template v-else-if="form">
+					<BreadcrumbSeparator />
+					<BreadcrumbItem>
+						<BreadcrumbPage class="flex items-center gap-1.5">
+							<Icon v-if="form.icon" :icon="`lucide:${form.icon}`" :class="style.text" />
+							{{ form.name }}
+						</BreadcrumbPage>
+					</BreadcrumbItem>
+				</template>
 			</BreadcrumbList>
 		</Breadcrumb>
 		<CommandTrigger class="ml-auto" />

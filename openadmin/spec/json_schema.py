@@ -44,6 +44,9 @@ JsonSchema = TypedDict(
         "oneOf": list["JsonSchema"],
         "allOf": list["JsonSchema"],
         "not": "JsonSchema",
+        # --- openadmin ---
+        # Property whose value is the whole request body.
+        "x-unwrapped": str,
     },
     total=False,
 )

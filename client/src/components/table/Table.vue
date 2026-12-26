@@ -5,22 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { ChevronLeftIcon, ChevronRightIcon } from "@lucide/vue"
 import { computed } from "vue"
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-	Pagination,
-	PaginationContent,
-	PaginationEllipsis,
-	PaginationFirst,
-	PaginationItem,
-	PaginationLast,
-	PaginationNext,
-	PaginationPrevious,
-} from "@/components/ui/pagination"
 import { isTableRow, useTable } from "@/composables/openadmin-table"
 import DataTable from "./DataTable.vue"
+import TablePagination from "./TablePagination.vue"
 import TableQueryBar from "./TableQueryBar.vue"
 
 const props = defineProps<{
@@ -77,54 +66,13 @@ const emptyMessage = computed(() => (pageIndex.value > 1 ? "No rows left." : "No
 			</template>
 		</DataTable>
 
-		<Pagination
-			v-if="hasPagination && total !== null"
+		<TablePagination
+			v-if="hasPagination"
 			v-model:page="pageIndex"
+			:per-page="perPage"
 			:total="total"
-			:items-per-page="perPage"
-			:sibling-count="1"
-			show-edges
-		>
-			<PaginationContent v-slot="{ items }">
-				<PaginationFirst />
-				<PaginationPrevious />
-
-				<template v-for="(item, index) in items">
-					<PaginationItem
-						v-if="item.type === 'page'"
-						:key="index"
-						:value="item.value"
-						:is-active="item.value === pageIndex"
-					>
-						{{ item.value }}
-					</PaginationItem>
-					<PaginationEllipsis v-else :key="item.type" :index="index" />
-				</template>
-
-				<PaginationNext />
-				<PaginationLast />
-			</PaginationContent>
-		</Pagination>
-
-		<div v-else-if="hasPagination" class="flex items-center justify-center gap-1">
-			<Button
-				variant="ghost"
-				class="gap-1 px-2.5 sm:pr-2.5"
-				:disabled="!hasPreviousPage"
-				@click="pageIndex--"
-			>
-				<ChevronLeftIcon data-icon="inline-start" />
-				<span class="hidden sm:block">Previous</span>
-			</Button>
-			<Button
-				variant="ghost"
-				class="gap-1 px-2.5 sm:pr-2.5"
-				:disabled="!hasNextPage"
-				@click="pageIndex++"
-			>
-				<span class="hidden sm:block">Next</span>
-				<ChevronRightIcon data-icon="inline-end" />
-			</Button>
-		</div>
+			:has-previous-page="hasPreviousPage"
+			:has-next-page="hasNextPage"
+		/>
 	</div>
 </template>

@@ -14,7 +14,8 @@ from .bar_chart import (
 from .colors import COLORS, Color
 from .component import Component
 from .error import Error
-from .form import FieldConfig, FieldStyle, Form, FormComponent, FormResponse
+from .field_config import FieldConfig, FieldStyle
+from .form import Form, FormComponent, FormResponse
 from .http_methods import HttpMethod
 from .icons import Icon
 from .json_schema import JsonSchema

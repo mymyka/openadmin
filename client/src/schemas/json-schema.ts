@@ -35,6 +35,8 @@ export type JsonSchema = {
 	oneOf?: JsonSchema[]
 	allOf?: JsonSchema[]
 	not?: JsonSchema
+	/** Property whose value is the whole request body. */
+	"x-unwrapped"?: string
 }
 
 export const jsonSchemaSchema: z.ZodType<JsonSchema> = z.lazy(() =>
@@ -69,5 +71,6 @@ export const jsonSchemaSchema: z.ZodType<JsonSchema> = z.lazy(() =>
 		oneOf: z.array(jsonSchemaSchema).optional(),
 		allOf: z.array(jsonSchemaSchema).optional(),
 		not: jsonSchemaSchema.optional(),
+		"x-unwrapped": z.string().optional(),
 	}),
 )

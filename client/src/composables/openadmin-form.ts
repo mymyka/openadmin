@@ -72,7 +72,9 @@ export const useForm = ({
 			const query = new URLSearchParams()
 			for (const key of queryKeys.value) {
 				const val = value[key]
-				if (val !== undefined && val !== null) query.set(key, String(val))
+				for (const item of [val].flat()) {
+					if (item !== undefined && item !== null) query.append(key, String(item))
+				}
 			}
 
 			let formData: FormData | null = null
@@ -89,10 +91,13 @@ export const useForm = ({
 				for (const key of bodyKeys.value) append(key, value[key])
 			}
 
-			const body =
-				!formData && bodyKeys.value.size
-					? Object.fromEntries(Object.entries(value).filter(([key]) => bodyKeys.value.has(key)))
-					: null
+			const unwrapped = toValue(form)?.body?.["x-unwrapped"]
+			let body: unknown = null
+			if (!formData && bodyKeys.value.size) {
+				body = unwrapped
+					? (value[unwrapped] ?? null)
+					: Object.fromEntries(Object.entries(value).filter(([key]) => bodyKeys.value.has(key)))
+			}
 
 			mutate({ query: queryKeys.value.size ? query : null, body, formData })
 		},
@@ -153,7 +158,7 @@ const useFormMutation = ({
 		}: {
 			query?: URLSearchParams | null
 			formData?: FormData | null
-			body?: Record<string, unknown> | null
+			body?: unknown
 		}) => {
 			const method = (toValue(form)?.method ?? "post").toUpperCase()
 			const queryParams = query?.toString()

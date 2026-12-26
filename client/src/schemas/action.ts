@@ -4,6 +4,7 @@
 
 import { z } from "zod"
 import { colorSchema } from "./color"
+import { fieldConfigSchema } from "./field-config"
 import { httpMethodSchema } from "./http-method"
 import { iconSchema } from "./icon"
 import { jsonSchemaSchema } from "./json-schema"
@@ -13,6 +14,7 @@ export const actionComponentSchema = z.object({
 	id: z.string(),
 	name: z.string(),
 	description: z.string().nullable(),
+	fields: z.record(z.string(), fieldConfigSchema).nullable(),
 	icon: iconSchema.nullable(),
 	color: colorSchema.nullable(),
 	method: httpMethodSchema,

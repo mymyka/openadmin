@@ -87,3 +87,16 @@ def get_info(
     return {
         "toast": f"All good ! {reference_one_record=} {reference_multiple_records=} {rich_text=} {list_literals=} {list_str_enum=} {list_enum=} {enum=} {literals=} {str_enum} {string=} {int=} {float=} {date=} {dates=} {bool=} {list_of_ints=} {list_of_strings=} {file.filename=} {len(files)=}"
     }
+
+
+@page.action(
+    "Test reference action",
+    icon="library",
+    color="green",
+    fields={
+        "author_id": {"reference": ref.reference(get_all_authors), "icon": "user"},
+        "coauthor_ids": {"reference": ref.reference(get_all_authors), "icon": "users"},
+    },
+)
+def pick_authors(author_id: int, coauthor_ids: list[int]) -> spec.Action:
+    return {"toast": f"{author_id=} {coauthor_ids=}"}

@@ -2,9 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { Icon } from "@iconify/vue"
 import { keepPreviousData, useQuery } from "@tanstack/vue-query"
 import { type ColumnDef, createColumnHelper, type SortingState } from "@tanstack/vue-table"
-import { Icon } from "@iconify/vue"
 import { computed, h, type MaybeRefOrGetter, ref, toValue, watch } from "vue"
 import DataTableDropDown from "@/components/table/DataTableDropDown.vue"
 import { Badge } from "@/components/ui/badge"
@@ -96,7 +96,7 @@ export const useTable = ({
 		return params
 	})
 
-	const { data, isLoading, isFetching, isPlaceholderData } = useQuery<Table, AppError>({
+	const { data, error, isLoading, isFetching, isPlaceholderData } = useQuery<Table, AppError>({
 		queryKey: computed(() => [
 			"openadmin-data",
 			"table",
@@ -146,16 +146,20 @@ export const useTable = ({
 			columnHelper.value.display({
 				id: "__select__",
 				header: ({ table: t }) =>
-					h(Checkbox, {
-						modelValue:
-							t.getIsAllPageRowsSelected() || (t.getIsSomePageRowsSelected() && "indeterminate"),
-						"onUpdate:modelValue": (value: boolean | "indeterminate") =>
-							t.toggleAllPageRowsSelected(!!value),
-						ariaLabel: "Select all",
-					}),
+					t.options.enableMultiRowSelection === false
+						? null
+						: h(Checkbox, {
+								modelValue:
+									t.getIsAllPageRowsSelected() ||
+									(t.getIsSomePageRowsSelected() && "indeterminate"),
+								"onUpdate:modelValue": (value: boolean | "indeterminate") =>
+									t.toggleAllPageRowsSelected(!!value),
+								ariaLabel: "Select all",
+							}),
 				cell: ({ row }) =>
 					h(Checkbox, {
 						modelValue: row.getIsSelected(),
+						disabled: !row.getCanSelect(),
 						"onUpdate:modelValue": (value: boolean | "indeterminate") =>
 							row.toggleSelected(!!value),
 						ariaLabel: "Select row",
@@ -286,6 +290,7 @@ export const useTable = ({
 	return {
 		table,
 		data,
+		error,
 		rows,
 		columns,
 		isLoading,

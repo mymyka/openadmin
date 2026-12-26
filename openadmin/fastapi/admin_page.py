@@ -162,6 +162,7 @@ class AdminPage:
         name: str,
         *,
         method: spec.HttpMethod = "post",
+        fields: dict[str, spec.FieldConfig] | None = None,
         description: str | None = None,
         is_hidden: bool = False,
         icon: spec.Icon | None = None,
@@ -181,6 +182,7 @@ class AdminPage:
             "query": None,
             "body": None,
             "form": None,
+            "fields": fields,
         }
 
         self.components.append(item)
@@ -489,10 +491,13 @@ class AdminPage:
 
     def __create_action_admin_decorator(
         self,
-        item: spec.Component,
+        item: spec.ActionComponent,
         fastapi_decorator: Callable,
     ):
         def _(func: Callable[..., spec.Action | Awaitable[spec.Action]]) -> Callable:
+            item["fields"] = utils.merge_config(
+                utils.get_form_fields(func), item["fields"]
+            )
             item["query"] = utils.get_query_params(func)
             item["body"] = utils.get_body_params(func)
             item["form"] = utils.get_form_params(func)

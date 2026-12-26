@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AnyFieldApi } from "@tanstack/vue-form"
+import { type ReferenceDef, referenceOf } from "@/lib/reference-field"
 import type { Color } from "@/schemas/color"
+import type { FieldConfig } from "@/schemas/field-config"
 import type { Icon } from "@/schemas/icon"
 import type { JsonSchema } from "@/schemas/json-schema"
 
@@ -35,6 +37,7 @@ export interface FieldDef {
 	richText: boolean
 	options?: string[]
 	itemOptions?: string[]
+	reference?: ReferenceDef
 }
 
 function resolveSchemaRef(
@@ -59,13 +62,13 @@ function arrayItemKind(items: JsonSchema["items"], root: JsonSchema): ArrayItemK
 }
 
 /**
- * Actions don't carry per-field config (icon/color/rich-text style) the way
- * forms do — there's no `ActionComponent.fields` — so every field just gets
- * its label/type derived straight from the JSON schema.
+ * Label and type come from the JSON schema, while `fieldConfigs` adds the icon,
+ * color and table reference. Rich text is only supported on forms.
  */
 export function fieldsOfSchema(
 	schema: JsonSchema | null | undefined,
 	source: "query" | "body" | "form",
+	fieldConfigs?: Record<string, FieldConfig> | null,
 ): FieldDef[] {
 	if (!schema?.properties) return []
 	const required = new Set(schema.required ?? [])
@@ -79,6 +82,9 @@ export function fieldsOfSchema(
 			key,
 			label: rawProperty.title ?? key,
 			required: required.has(key),
+			icon: fieldConfigs?.[key]?.icon,
+			color: fieldConfigs?.[key]?.color,
+			reference: referenceOf(rawProperty, schema, fieldConfigs?.[key]),
 			boolean: property.type === "boolean",
 			numeric: property.type === "number" || property.type === "integer",
 			integer: property.type === "integer",
