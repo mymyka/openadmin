@@ -4,9 +4,7 @@
 
 from fastapi import Request
 
-from openadmin import ref, security
-
-from . import authors, books, publishers
+from openadmin import security
 
 sec = security.AdminSecurity()
 
