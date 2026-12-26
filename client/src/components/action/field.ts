@@ -4,6 +4,7 @@
 
 import type { AnyFieldApi } from "@tanstack/vue-form"
 import { type ReferenceDef, referenceOf } from "@/lib/reference-field"
+import { unwrapSchema } from "@/lib/unwrap-schema"
 import type { Color } from "@/schemas/color"
 import type { FieldConfig } from "@/schemas/field-config"
 import type { Icon } from "@/schemas/icon"
@@ -40,18 +41,8 @@ export interface FieldDef {
 	reference?: ReferenceDef
 }
 
-function resolveSchemaRef(
-	schema: JsonSchema | undefined,
-	root: JsonSchema,
-): JsonSchema | undefined {
-	if (!schema?.$ref) return schema
-	const key = schema.$ref.split("/").pop()
-	const target = key ? (root.$defs?.[key] ?? root.definitions?.[key]) : undefined
-	return target ? resolveSchemaRef(target, root) : schema
-}
-
 function arrayItemKind(items: JsonSchema["items"], root: JsonSchema): ArrayItemKind {
-	const item = resolveSchemaRef(Array.isArray(items) ? items[0] : items, root)
+	const item = unwrapSchema(Array.isArray(items) ? items[0] : items, root)
 	if (item?.enum) return "enum"
 	if (item?.type === "integer") return "integer"
 	if (item?.type === "number") return "number"
@@ -73,10 +64,10 @@ export function fieldsOfSchema(
 	if (!schema?.properties) return []
 	const required = new Set(schema.required ?? [])
 	return Object.entries(schema.properties).map(([key, rawProperty]) => {
-		const property = resolveSchemaRef(rawProperty, schema) ?? rawProperty
+		const property = unwrapSchema(rawProperty, schema) ?? rawProperty
 		const array = source !== "form" && property.type === "array"
 		const itemSchema = array
-			? resolveSchemaRef(Array.isArray(property.items) ? property.items[0] : property.items, schema)
+			? unwrapSchema(Array.isArray(property.items) ? property.items[0] : property.items, schema)
 			: undefined
 		return {
 			key,

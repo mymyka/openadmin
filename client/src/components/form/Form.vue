@@ -14,6 +14,7 @@ import { Field, FieldGroup } from "@/components/ui/field"
 import { useForm } from "@/composables/openadmin-form"
 import { usePickerRoute } from "@/composables/reference-picker"
 import { referenceOf } from "@/lib/reference-field"
+import { unwrapSchema } from "@/lib/unwrap-schema"
 import type { FieldConfig } from "@/schemas/field-config"
 import type { JsonSchema } from "@/schemas/json-schema"
 import FieldArray from "./FieldArray.vue"
@@ -43,15 +44,8 @@ const { form, dataForm } = useForm({
 	onSuccess: () => router.back(),
 })
 
-function resolveRef(schema: JsonSchema | undefined, root: JsonSchema): JsonSchema | undefined {
-	if (!schema?.$ref) return schema
-	const key = schema.$ref.split("/").pop()
-	const target = key ? (root.$defs?.[key] ?? root.definitions?.[key]) : undefined
-	return target ? resolveRef(target, root) : schema
-}
-
 function arrayItemKind(items: JsonSchema["items"], root: JsonSchema): ArrayItemKind {
-	const item = resolveRef(Array.isArray(items) ? items[0] : items, root)
+	const item = unwrapSchema(Array.isArray(items) ? items[0] : items, root)
 	if (item?.enum) return "enum"
 	if (item?.type === "integer") return "integer"
 	if (item?.type === "number") return "number"
@@ -69,10 +63,10 @@ function fieldsOf(
 	if (!schema?.properties) return []
 	const required = new Set(schema.required ?? [])
 	return Object.entries(schema.properties).map(([key, rawProperty]) => {
-		const property = resolveRef(rawProperty, schema) ?? rawProperty
+		const property = unwrapSchema(rawProperty, schema) ?? rawProperty
 		const array = source !== "form" && property.type === "array"
 		const itemSchema = array
-			? resolveRef(Array.isArray(property.items) ? property.items[0] : property.items, schema)
+			? unwrapSchema(Array.isArray(property.items) ? property.items[0] : property.items, schema)
 			: undefined
 		return {
 			key,

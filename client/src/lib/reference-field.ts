@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { unwrapSchema } from "@/lib/unwrap-schema"
 import type { FieldConfig } from "@/schemas/field-config"
 import type { JsonSchema } from "@/schemas/json-schema"
 
@@ -14,31 +15,16 @@ export interface ReferenceDef {
 	numeric: boolean
 }
 
-/** Follows `$ref` and unwraps `T | null` down to the schema of `T`. */
-function unwrap(schema: JsonSchema | undefined, root: JsonSchema): JsonSchema | undefined {
-	if (schema?.$ref) {
-		const key = schema.$ref.split("/").pop() ?? ""
-		return unwrap(root.$defs?.[key] ?? root.definitions?.[key], root)
-	}
-	if (schema?.anyOf) {
-		return unwrap(
-			schema.anyOf.find((option) => option.type !== "null"),
-			root,
-		)
-	}
-	return schema
-}
-
 export function referenceOf(
 	property: JsonSchema,
 	root: JsonSchema,
 	config: FieldConfig | undefined,
 ): ReferenceDef | undefined {
 	if (!config?.reference) return undefined
-	const schema = unwrap(property, root)
+	const schema = unwrapSchema(property, root)
 	const multiple = schema?.type === "array"
 	const items = Array.isArray(schema?.items) ? schema.items[0] : schema?.items
-	const item = multiple ? unwrap(items, root) : schema
+	const item = multiple ? unwrapSchema(items, root) : schema
 
 	return {
 		tableId: config.reference,
