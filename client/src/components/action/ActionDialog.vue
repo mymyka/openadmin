@@ -129,7 +129,8 @@ watch(open, (value) => {
 						Show {{ hiddenCount }} prefilled field{{ hiddenCount > 1 ? "s" : "" }}
 					</Button>
 				</FieldGroup>
-				<DialogFooter>
+				<!-- With no fields above it, the footer has to clear the close button itself. -->
+				<DialogFooter :class="{ 'pt-4': !fields.length }">
 					<DialogClose as-child>
 						<Button type="button" variant="outline">Cancel</Button>
 					</DialogClose>
