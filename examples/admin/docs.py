@@ -4,9 +4,13 @@
 
 import asyncio
 import base64
+import re
 from statistics import mean, median
 
 import plotly.graph_objects as go
+from fastapi import Response
+from fpdf import FPDF
+from markdown_it import MarkdownIt
 from plotly.colors import qualitative, sample_colorscale
 from sqlalchemy import func, select
 
@@ -315,3 +319,65 @@ decade with the most books.
 > **Note:** this is generated sample data, so the patterns say nothing about real
 > publishing trends.
 """
+
+
+def render_pdf(*documents: str) -> bytes:
+    """Turn markdown documents into one PDF, each starting on its own page."""
+    parser = MarkdownIt("commonmark").enable(["table", "strikethrough"])
+    pdf = FPDF()
+    # The built-in fonts default to latin-1, which has no dashes or curly quotes
+    pdf.core_fonts_encoding = "windows-1252"
+
+    for document in documents:
+        # Images served by the frontend can't be read here, so keep their alt text
+        document = re.sub(r"!\[([^\]]*)\]\((?!data:)[^)]*\)", r"*\1*", document)
+        pdf.add_page()
+        # Without a width, images are drawn at their pixel size and run off the page
+        width = int(pdf.epw * pdf.k)
+        html = parser.render(document).replace("<img ", f'<img width="{width}" ')
+        pdf.write_html(html, ul_bullet_char="•", table_line_separators=True)
+
+    return bytes(pdf.output())
+
+
+def pdf_response(filename: str, content: bytes) -> Response:
+    return Response(
+        content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@page.action("Download Part 1 PDF", method="get", icon="file-down", color="indigo")
+def download_part_1() -> Response:
+    return pdf_response("markdown-guide-1.pdf", render_pdf(markdown_guide_part_1()))
+
+
+@page.action("Download Part 2 PDF", method="get", icon="file-down", color="teal")
+def download_part_2() -> Response:
+    return pdf_response("markdown-guide-2.pdf", render_pdf(markdown_guide_part_2()))
+
+
+@page.action("Download Part 3 PDF", method="get", icon="file-down", color="violet")
+def download_part_3() -> Response:
+    return pdf_response("markdown-guide-3.pdf", render_pdf(markdown_guide_part_3()))
+
+
+@page.action("Download Catalog PDF", method="get", icon="file-down", color="blue")
+async def download_catalog_report(session: AsyncSessionDep) -> Response:
+    report = await get_catalog_report(session)
+    content = await asyncio.to_thread(render_pdf, report)
+    return pdf_response("catalog-report.pdf", content)
+
+
+@page.action("Download Full Report", method="get", icon="files", color="green")
+async def download_full_report(session: AsyncSessionDep) -> Response:
+    report = await get_catalog_report(session)
+    content = await asyncio.to_thread(
+        render_pdf,
+        markdown_guide_part_1(),
+        markdown_guide_part_2(),
+        markdown_guide_part_3(),
+        report,
+    )
+    return pdf_response("full-report.pdf", content)
