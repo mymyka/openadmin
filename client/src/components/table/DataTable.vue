@@ -13,6 +13,7 @@ import type {
 	HeaderGroup,
 	Row,
 	RowData,
+	RowSelectionState,
 	SortingState,
 } from "@tanstack/vue-table"
 import { FlexRender, useTable as useTanStackTable } from "@tanstack/vue-table"
@@ -43,14 +44,26 @@ const props = withDefaults(
 		/** True while a newer page/search is loading and `data` still holds the previous result. */
 		isPlaceholderData?: boolean
 		emptyMessage?: string
+		/** Stable row identity, so a selection survives paging, searching and sorting. */
+		getRowId?: (row: TData, index: number) => string
+		canSelectRow?: (row: TData) => boolean
+		multiSelect?: boolean
+		/** Toggle a row's selection by clicking anywhere on it. */
+		selectOnRowClick?: boolean
+		hideSelectionCount?: boolean
 	}>(),
-	{ emptyMessage: "No results." },
+	{ emptyMessage: "No results.", multiSelect: true },
 )
 
 const sorting = defineModel<SortingState>("sorting", { default: () => [] })
 
+const rowSelection = defineModel<RowSelectionState>("rowSelection", { default: () => ({}) })
+
 const table = useTanStackTable({
 	features,
+	...(props.getRowId ? { getRowId: props.getRowId } : {}),
+	enableMultiRowSelection: props.multiSelect,
+	enableRowSelection: (row) => props.canSelectRow?.(row.original) ?? true,
 	get data() {
 		return props.data
 	},
@@ -72,6 +85,12 @@ const table = useTanStackTable({
 		get sorting() {
 			return sorting.value
 		},
+		get rowSelection() {
+			return rowSelection.value
+		},
+	},
+	onRowSelectionChange: (updater) => {
+		rowSelection.value = typeof updater === "function" ? updater(rowSelection.value) : updater
 	},
 	onSortingChange: (updater) => {
 		sorting.value = typeof updater === "function" ? updater(sorting.value) : updater
@@ -105,6 +124,13 @@ const onSortKeydown = (header: TableHeader, event: KeyboardEvent) => {
 
 const getCell = (row: TableRow, id: string): Cell<DataTableFeatures, TData> | undefined =>
 	row.getVisibleCells().find((cell) => cell.column.id === id)
+
+const onRowClick = (row: TableRow, event: MouseEvent) => {
+	if (!props.selectOnRowClick || !row.getCanSelect()) return
+	// Links, buttons and checkboxes inside the row keep their own behaviour.
+	if ((event.target as HTMLElement).closest("a, button, [role=checkbox]")) return
+	row.toggleSelected()
+}
 
 const previewOrder = ref<string[] | null>(null)
 const draggedColumnId = ref<string | null>(null)
@@ -362,8 +388,9 @@ useSortable(() => headerRowEl, dataColumnIds, {
 						role="row"
 						:data-state="row.getIsSelected() && 'selected'"
 						class="data-[state=selected]:bg-muted flex border-b transition-colors last:border-0"
-						:class="{ 'hover:bg-muted/50': !showSkeleton }"
+						:class="{ 'hover:bg-muted/50': !showSkeleton, 'cursor-pointer': props.selectOnRowClick }"
 						:style="rowWidthStyle"
+						@click="onRowClick(row, $event)"
 					>
 						<div
 							v-if="getCell(row, '__select__')"
@@ -492,7 +519,7 @@ useSortable(() => headerRowEl, dataColumnIds, {
 			</div>
 		</div>
 
-		<div class="text-sm text-muted-foreground">
+		<div v-if="!props.hideSelectionCount" class="text-sm text-muted-foreground">
 			{{ table.getFilteredSelectedRowModel().rows.length }}
 			of
 			{{ table.getFilteredRowModel().rows.length }}

@@ -5,6 +5,7 @@
 from typing import Literal, NotRequired, TypedDict
 
 from .colors import Color
+from .field_config import FieldConfig
 from .http_methods import HttpMethod
 from .icons import Icon
 from .json_schema import JsonSchema
@@ -15,6 +16,7 @@ class ActionComponent(TypedDict):
     id: str
     name: str
     description: str | None
+    fields: dict[str, FieldConfig] | None
     icon: Icon | None
     color: Color | None
     method: HttpMethod
@@ -24,9 +26,15 @@ class ActionComponent(TypedDict):
     query: JsonSchema | None
 
 
+class FileLinkResponse(TypedDict):
+    filename: str
+    link: str
+
+
 class ActionResponse(TypedDict):
     toast: NotRequired[str]
     clipboard: NotRequired[str]
+    file: NotRequired[FileLinkResponse]
 
 
 type Action = ActionResponse | None | str

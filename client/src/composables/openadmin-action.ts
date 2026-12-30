@@ -4,10 +4,11 @@
 
 import { useForm as useTanstackForm } from "@tanstack/vue-form"
 import { useMutation, useQueryClient } from "@tanstack/vue-query"
-import { computed, toValue, type MaybeRefOrGetter } from "vue"
+import { computed, type MaybeRefOrGetter, toValue } from "vue"
 import { toast } from "vue-sonner"
 import z from "zod"
-import { actionSchema as actionResultSchema, type ActionComponent } from "@/schemas/action"
+import { downloadBlob, downloadLink, filenameOfResponse, isFileResponse } from "@/lib/download"
+import { type ActionComponent, actionSchema as actionResultSchema } from "@/schemas/action"
 import { errorSchema } from "@/schemas/error"
 import { usePageSpec } from "./openadmin-page"
 
@@ -126,7 +127,9 @@ export const useActionForm = ({
 			const query = new URLSearchParams()
 			for (const key of queryKeys.value) {
 				const val = value[key]
-				if (val !== undefined && val !== null) query.set(key, String(val))
+				for (const item of [val].flat()) {
+					if (item !== undefined && item !== null) query.append(key, String(item))
+				}
 			}
 
 			let formData: FormData | null = null
@@ -143,10 +146,13 @@ export const useActionForm = ({
 				for (const key of bodyKeys.value) append(key, value[key])
 			}
 
-			const body =
-				!formData && bodyKeys.value.size
-					? Object.fromEntries(Object.entries(value).filter(([key]) => bodyKeys.value.has(key)))
-					: null
+			const unwrapped = toValue(action)?.body?.["x-unwrapped"]
+			let body: unknown = null
+			if (!formData && bodyKeys.value.size) {
+				body = unwrapped
+					? (value[unwrapped] ?? null)
+					: Object.fromEntries(Object.entries(value).filter(([key]) => bodyKeys.value.has(key)))
+			}
 
 			mutate({ query: queryKeys.value.size ? query : null, body, formData })
 		},
@@ -208,7 +214,7 @@ const useActionMutation = ({
 		}: {
 			query?: URLSearchParams | null
 			formData?: FormData | null
-			body?: Record<string, unknown> | null
+			body?: unknown
 		}) => {
 			const method = (toValue(action)?.method ?? "post").toUpperCase()
 			const queryParams = query?.toString()
@@ -229,20 +235,27 @@ const useActionMutation = ({
 						},
 			)
 
-			const data = await response.json()
-
 			if (!response.ok) {
-				const error = errorSchema.parse(data)
+				const error = errorSchema.parse(await response.json())
 				toast.error(error.message)
 				throw error
 			}
 
-			const result = actionResultSchema.parse(data)
+			if (isFileResponse(response)) {
+				const filename = filenameOfResponse(response) ?? toValue(actionId)
+				downloadBlob(await response.blob(), filename)
+				return null
+			}
+
+			const result = actionResultSchema.parse(await response.json())
 			const message = typeof result === "string" ? result : result?.toast
 			if (message) toast.success(message)
 
 			const clipboard = typeof result === "string" ? undefined : result?.clipboard
 			if (clipboard) await navigator.clipboard.writeText(clipboard)
+
+			const file = typeof result === "string" ? undefined : result?.file
+			if (file) downloadLink(file.link, file.filename)
 
 			return result
 		},

@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 OpenAdmin
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+from fastapi import HTTPException, Request, status
+
+from openadmin.auth import LoginReq, Profile
+
+
+async def login(req: Request, login_req: LoginReq) -> None:
+    if login_req.username == "admin" and login_req.password == "admin":
+        req.session.update({"token": "admin-token"})
+    else:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Invalid username or password"
+        )
+
+
+async def authenticate(req: Request) -> None:
+    token = req.session.get("token")
+
+    if not token == "admin-token":
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unauthorized")
+
+
+async def logout(req: Request) -> None:
+    req.session.clear()
+
+
+async def profile(_: Request) -> Profile:
+    return {
+        "avatar": "",
+        "username": "",
+    }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AnyFieldApi } from "@tanstack/vue-form"
+import type { ReferenceDef } from "@/lib/reference-field"
 import type { Color } from "@/schemas/color"
 import type { Icon } from "@/schemas/icon"
 
@@ -34,6 +35,7 @@ export interface FieldDef {
 	richText: boolean
 	options?: string[]
 	itemOptions?: string[]
+	reference?: ReferenceDef
 }
 
 export function isInvalid(field: AnyFieldApi) {

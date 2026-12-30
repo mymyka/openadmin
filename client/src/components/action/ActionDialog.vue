@@ -7,21 +7,24 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { Icon } from "@iconify/vue"
 import { computed, ref, watch } from "vue"
+import FieldReference from "@/components/reference/FieldReference.vue"
+import ReferencePicker from "@/components/reference/ReferencePicker.vue"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogFooter } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { useActionForm } from "@/composables/openadmin-action"
+import { usePickerRoute } from "@/composables/reference-picker"
 import FieldArray from "./FieldArray.vue"
 import FieldBool from "./FieldBool.vue"
 import FieldDate from "./FieldDate.vue"
 import FieldDateTime from "./FieldDateTime.vue"
-import { fieldsOfSchema, type FieldDef } from "./field"
 import FieldFile from "./FieldFile.vue"
 import FieldFileArray from "./FieldFileArray.vue"
 import FieldNumeric from "./FieldNumeric.vue"
 import FieldSelect from "./FieldSelect.vue"
 import FieldString from "./FieldString.vue"
+import { type FieldDef, fieldsOfSchema } from "./field"
 
 const props = defineProps<{
 	sectionId: string
@@ -43,10 +46,17 @@ const { action, dataForm, isPending } = useActionForm({
 })
 
 const fields = computed<FieldDef[]>(() => [
-	...fieldsOfSchema(action.value?.query, "query"),
-	...fieldsOfSchema(action.value?.body, "body"),
-	...fieldsOfSchema(action.value?.form, "form"),
+	...fieldsOfSchema(action.value?.query, "query", action.value?.fields),
+	...fieldsOfSchema(action.value?.body, "body", action.value?.fields),
+	...fieldsOfSchema(action.value?.form, "form", action.value?.fields),
 ])
+
+// The dialog steps aside while a record is picked in the page underneath. Its
+// form lives here rather than in the dialog's content, so nothing typed is lost.
+const { pickedKey } = usePickerRoute(() => props.actionId)
+const picking = computed(() =>
+	open.value ? fields.value.find((f) => f.reference && f.key === pickedKey.value) : undefined,
+)
 
 // Row/bulk actions prefill fields from the selected row's data (see
 // DataTableDropDown's `initialValues`). Those fields are already filled in
@@ -74,14 +84,28 @@ watch(open, (value) => {
 </script>
 
 <template>
-	<Dialog v-if="action" v-model:open="open">
+	<ReferencePicker
+		v-if="action && picking"
+		:owner="action"
+		:component-id="props.actionId"
+		:def="picking"
+		:value="dataForm.state.values[picking.key]"
+		@pick="(value) => dataForm.setFieldValue(picking!.key, value)"
+	/>
+	<Dialog v-if="action" :open="open && !picking" @update:open="(value) => (open = value)">
 		<DialogContent>
 			<form @submit.prevent="dataForm.handleSubmit">
 				<FieldGroup v-if="fields.length" class="grid grid-cols-1 gap-y-4 py-4">
 					<dataForm.Field v-for="f in fields" :key="f.key" :name="f.key">
 						<template #default="{ field }">
 							<template v-if="revealed || !isPrefilled(f.key)">
-								<FieldBool v-if="f.boolean" :field="field" :def="f" />
+								<FieldReference
+									v-if="f.reference"
+									:field="field"
+									:def="f"
+									:component-id="props.actionId"
+								/>
+								<FieldBool v-else-if="f.boolean" :field="field" :def="f" />
 								<FieldDate v-else-if="f.date" :field="field" :def="f" />
 								<FieldDateTime v-else-if="f.datetime" :field="field" :def="f" />
 								<FieldArray v-else-if="f.array" :field="field" :def="f" />
@@ -105,7 +129,8 @@ watch(open, (value) => {
 						Show {{ hiddenCount }} prefilled field{{ hiddenCount > 1 ? "s" : "" }}
 					</Button>
 				</FieldGroup>
-				<DialogFooter>
+				<!-- With no fields above it, the footer has to clear the close button itself. -->
+				<DialogFooter :class="{ 'pt-4': !fields.length }">
 					<DialogClose as-child>
 						<Button type="button" variant="outline">Cancel</Button>
 					</DialogClose>

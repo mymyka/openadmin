@@ -7,12 +7,16 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 <script setup lang="ts">
 import { computed } from "vue"
 import { useRouter } from "vue-router"
+import FieldReference from "@/components/reference/FieldReference.vue"
+import ReferencePicker from "@/components/reference/ReferencePicker.vue"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup } from "@/components/ui/field"
 import { useForm } from "@/composables/openadmin-form"
-import type { FieldConfig } from "@/schemas/form"
+import { usePickerRoute } from "@/composables/reference-picker"
+import { referenceOf } from "@/lib/reference-field"
+import { unwrapSchema } from "@/lib/unwrap-schema"
+import type { FieldConfig } from "@/schemas/field-config"
 import type { JsonSchema } from "@/schemas/json-schema"
-import type { ArrayItemKind, FieldDef } from "./field"
 import FieldArray from "./FieldArray.vue"
 import FieldBool from "./FieldBool.vue"
 import FieldDate from "./FieldDate.vue"
@@ -23,6 +27,7 @@ import FieldNumeric from "./FieldNumeric.vue"
 import FieldRichText from "./FieldRichText.vue"
 import FieldSelect from "./FieldSelect.vue"
 import FieldString from "./FieldString.vue"
+import type { ArrayItemKind, FieldDef } from "./field"
 
 const props = defineProps<{
 	sectionId: string
@@ -39,15 +44,8 @@ const { form, dataForm } = useForm({
 	onSuccess: () => router.back(),
 })
 
-function resolveRef(schema: JsonSchema | undefined, root: JsonSchema): JsonSchema | undefined {
-	if (!schema?.$ref) return schema
-	const key = schema.$ref.split("/").pop()
-	const target = key ? (root.$defs?.[key] ?? root.definitions?.[key]) : undefined
-	return target ? resolveRef(target, root) : schema
-}
-
 function arrayItemKind(items: JsonSchema["items"], root: JsonSchema): ArrayItemKind {
-	const item = resolveRef(Array.isArray(items) ? items[0] : items, root)
+	const item = unwrapSchema(Array.isArray(items) ? items[0] : items, root)
 	if (item?.enum) return "enum"
 	if (item?.type === "integer") return "integer"
 	if (item?.type === "number") return "number"
@@ -65,10 +63,10 @@ function fieldsOf(
 	if (!schema?.properties) return []
 	const required = new Set(schema.required ?? [])
 	return Object.entries(schema.properties).map(([key, rawProperty]) => {
-		const property = resolveRef(rawProperty, schema) ?? rawProperty
+		const property = unwrapSchema(rawProperty, schema) ?? rawProperty
 		const array = source !== "form" && property.type === "array"
 		const itemSchema = array
-			? resolveRef(Array.isArray(property.items) ? property.items[0] : property.items, schema)
+			? unwrapSchema(Array.isArray(property.items) ? property.items[0] : property.items, schema)
 			: undefined
 		return {
 			key,
@@ -76,6 +74,7 @@ function fieldsOf(
 			required: required.has(key),
 			icon: fieldConfigs?.[key]?.icon,
 			color: fieldConfigs?.[key]?.color,
+			reference: referenceOf(rawProperty, schema, fieldConfigs?.[key]),
 			boolean: property.type === "boolean",
 			numeric: property.type === "number" || property.type === "integer",
 			integer: property.type === "integer",
@@ -93,6 +92,9 @@ function fieldsOf(
 	})
 }
 
+const { pickedKey } = usePickerRoute(() => props.formId)
+const picking = computed(() => fields.value.find((f) => f.reference && f.key === pickedKey.value))
+
 const fields = computed<FieldDef[]>(() => [
 	...fieldsOf(form.value?.query, "query", form.value?.fields),
 	...fieldsOf(form.value?.body, "body", form.value?.fields),
@@ -101,12 +103,26 @@ const fields = computed<FieldDef[]>(() => [
 </script>
 
 <template>
+	<ReferencePicker
+		v-if="form && picking"
+		:owner="form"
+		:component-id="props.formId"
+		:def="picking"
+		:value="dataForm.state.values[picking.key]"
+		@pick="(value) => dataForm.setFieldValue(picking!.key, value)"
+	/>
 	<div v-if="form" class="flex min-h-full items-center justify-center p-6">
 		<form v-if="fields.length" class="w-full max-w-xl" @submit.prevent="dataForm.handleSubmit">
 			<FieldGroup class="grid grid-cols-1 gap-y-4">
 				<dataForm.Field v-for="f in fields" :key="f.key" :name="f.key">
 					<template #default="{ field }">
-						<FieldBool v-if="f.boolean" :field="field" :def="f" />
+						<FieldReference
+							v-if="f.reference"
+							:field="field"
+							:def="f"
+							:component-id="props.formId"
+						/>
+						<FieldBool v-else-if="f.boolean" :field="field" :def="f" />
 						<FieldDate v-else-if="f.date" :field="field" :def="f" />
 						<FieldDateTime v-else-if="f.datetime" :field="field" :def="f" />
 						<FieldArray v-else-if="f.array" :field="field" :def="f" />

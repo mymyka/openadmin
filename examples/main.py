@@ -15,6 +15,7 @@ from .admin import (
     books,
     control_panel,
     docs,
+    files,
     form_test,
     genres,
     health,
@@ -68,7 +69,13 @@ admin_panel.section(
 admin_panel.section(
     "System",
     icon="server",
-    pages=[health.page, reports.page, overview.page, control_panel.page],
+    pages=[
+        health.page,
+        reports.page,
+        overview.page,
+        control_panel.page,
+        files.page,
+    ],
 )
 admin_panel.section(
     "Weekdays", icon="calendar-days", pages=[weekdays.page, form_test.page]

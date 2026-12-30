@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { AnyFieldApi } from "@tanstack/vue-form"
+import { type ReferenceDef, referenceOf } from "@/lib/reference-field"
+import { unwrapSchema } from "@/lib/unwrap-schema"
 import type { Color } from "@/schemas/color"
+import type { FieldConfig } from "@/schemas/field-config"
 import type { Icon } from "@/schemas/icon"
 import type { JsonSchema } from "@/schemas/json-schema"
 
@@ -35,20 +38,11 @@ export interface FieldDef {
 	richText: boolean
 	options?: string[]
 	itemOptions?: string[]
-}
-
-function resolveSchemaRef(
-	schema: JsonSchema | undefined,
-	root: JsonSchema,
-): JsonSchema | undefined {
-	if (!schema?.$ref) return schema
-	const key = schema.$ref.split("/").pop()
-	const target = key ? (root.$defs?.[key] ?? root.definitions?.[key]) : undefined
-	return target ? resolveSchemaRef(target, root) : schema
+	reference?: ReferenceDef
 }
 
 function arrayItemKind(items: JsonSchema["items"], root: JsonSchema): ArrayItemKind {
-	const item = resolveSchemaRef(Array.isArray(items) ? items[0] : items, root)
+	const item = unwrapSchema(Array.isArray(items) ? items[0] : items, root)
 	if (item?.enum) return "enum"
 	if (item?.type === "integer") return "integer"
 	if (item?.type === "number") return "number"
@@ -59,26 +53,29 @@ function arrayItemKind(items: JsonSchema["items"], root: JsonSchema): ArrayItemK
 }
 
 /**
- * Actions don't carry per-field config (icon/color/rich-text style) the way
- * forms do — there's no `ActionComponent.fields` — so every field just gets
- * its label/type derived straight from the JSON schema.
+ * Label and type come from the JSON schema, while `fieldConfigs` adds the icon,
+ * color and table reference. Rich text is only supported on forms.
  */
 export function fieldsOfSchema(
 	schema: JsonSchema | null | undefined,
 	source: "query" | "body" | "form",
+	fieldConfigs?: Record<string, FieldConfig> | null,
 ): FieldDef[] {
 	if (!schema?.properties) return []
 	const required = new Set(schema.required ?? [])
 	return Object.entries(schema.properties).map(([key, rawProperty]) => {
-		const property = resolveSchemaRef(rawProperty, schema) ?? rawProperty
+		const property = unwrapSchema(rawProperty, schema) ?? rawProperty
 		const array = source !== "form" && property.type === "array"
 		const itemSchema = array
-			? resolveSchemaRef(Array.isArray(property.items) ? property.items[0] : property.items, schema)
+			? unwrapSchema(Array.isArray(property.items) ? property.items[0] : property.items, schema)
 			: undefined
 		return {
 			key,
 			label: rawProperty.title ?? key,
 			required: required.has(key),
+			icon: fieldConfigs?.[key]?.icon,
+			color: fieldConfigs?.[key]?.color,
+			reference: referenceOf(rawProperty, schema, fieldConfigs?.[key]),
 			boolean: property.type === "boolean",
 			numeric: property.type === "number" || property.type === "integer",
 			integer: property.type === "integer",

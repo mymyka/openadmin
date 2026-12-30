@@ -63,7 +63,15 @@ def get_form_params(func: Callable) -> spec.JsonSchema | None:
 def get_body_params(func: Callable) -> spec.JsonSchema | None:
     dependant = _get_flat_dependant(func)
     fields = [field for field in dependant.body_params if _is_body_field(field)]
-    return _unwrappable_schema(fields)
+    schema = _unwrappable_schema(fields)
+
+    # A lone list is sent as the whole body, but the client still needs a named
+    # property to render a field for it.
+    if schema and schema.get("type") == "array" and not _should_embed(fields):
+        wrapped = cast(spec.JsonSchema, _object_schema(fields))
+        return {**wrapped, "x-unwrapped": fields[0].alias}
+
+    return schema
 
 
 def get_form_fields(func: Callable) -> dict[str, spec.FieldConfig] | None:
@@ -292,7 +300,8 @@ def _param_marker_configs(
 
     if unwrappable and not _should_embed(fields):
         model, _ = _split_annotated(fields[0].field_info.annotation)
-        return _field_marker_configs(_model_fields(model, False), marker_type)
+        if (model_fields := _model_fields(model, False)) is not None:
+            return _field_marker_configs(model_fields, marker_type)
 
     configs = {
         field.alias: _marker_config(_param_metadata(field.field_info), marker_type)

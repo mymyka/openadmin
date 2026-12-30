@@ -6,18 +6,23 @@ from fastapi import Request
 
 from openadmin import ref, security
 
-from . import authors, books, publishers
+from . import authors, books, overview
 
 sec = security.AdminSecurity()
 
 
 @sec.permissions()
 async def permissions(req: Request) -> security.Permissions:
+    workspace = req.session.get("workspace_id", "default")
+
     return {
-        "default": "deny",
+        "default": "allow" if workspace == "default" else "deny",
         "allow": ref.reference_all(
-            books.page,
             authors.page,
-            publishers.page,
+            books.page,
+        )
+        if workspace == "support"
+        else ref.reference_all(
+            overview.page,
         ),
     }

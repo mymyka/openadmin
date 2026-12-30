@@ -119,7 +119,7 @@ async def get_all_authors(
                 if row.bio and len(row.bio) > 80
                 else row.bio,
                 "book_count": row.book_count,
-                "__view__": row.name,
+                "__view__": f"{row.id} @ {row.name}",
                 "__actions__": [
                     {
                         "label": "Delete this user",

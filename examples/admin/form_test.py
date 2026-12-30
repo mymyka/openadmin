@@ -8,8 +8,10 @@ from typing import Literal
 
 from fastapi import UploadFile
 
-from openadmin import spec
+from openadmin import ref, spec
 from openadmin.fastapi import AdminPage
+
+from .authors import get_all_authors
 
 page = AdminPage("Test forms", icon="test-tube")
 
@@ -47,6 +49,18 @@ class MethodsStr(StrEnum):
         "list_literals": {"icon": "list-checks", "color": "teal"},
         "list_enum": {"icon": "layers", "color": "cyan"},
         "list_str_enum": {"icon": "list-tree", "color": "sky"},
+        "reference_one_record": {
+            "reference": ref.reference(get_all_authors),
+            "reference_field": "id",
+            "icon": "library",
+            "color": "yellow",
+        },
+        "reference_multiple_records": {
+            "reference": ref.reference(get_all_authors),
+            "reference_field": "id",
+            "icon": "library",
+            "color": "yellow",
+        },
     },
 )
 def get_info(
@@ -67,7 +81,22 @@ def get_info(
     list_literals: list[Literal["get", "post"]],
     list_enum: list[Methods],
     list_str_enum: list[MethodsStr],
+    reference_one_record: str,
+    reference_multiple_records: list[str],
 ) -> spec.Form:
     return {
-        "toast": f"All good ! {rich_text=} {list_literals=} {list_str_enum=} {list_enum=} {enum=} {literals=} {str_enum} {string=} {int=} {float=} {date=} {dates=} {bool=} {list_of_ints=} {list_of_strings=} {file.filename=} {len(files)=}"
+        "toast": f"All good ! {reference_one_record=} {reference_multiple_records=} {rich_text=} {list_literals=} {list_str_enum=} {list_enum=} {enum=} {literals=} {str_enum} {string=} {int=} {float=} {date=} {dates=} {bool=} {list_of_ints=} {list_of_strings=} {file.filename=} {len(files)=}"
     }
+
+
+@page.action(
+    "Test reference action",
+    icon="library",
+    color="green",
+    fields={
+        "author_id": {"reference": ref.reference(get_all_authors), "icon": "user"},
+        "coauthor_ids": {"reference": ref.reference(get_all_authors), "icon": "users"},
+    },
+)
+def pick_authors(author_id: int, coauthor_ids: list[int]) -> spec.Action:
+    return {"toast": f"{author_id=} {coauthor_ids=}"}
