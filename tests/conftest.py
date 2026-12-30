@@ -5,4 +5,5 @@
 pytest_plugins = [
     "tests.fixtures.app",
     "tests.fixtures.client",
+    "tests.fixtures.admin_panel",
 ]
