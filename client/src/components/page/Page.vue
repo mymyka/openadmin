@@ -34,7 +34,7 @@ const tabItems = computed(() =>
 </script>
 
 <template>
-	<div class="flex flex-col gap-6">
+	<div class="flex flex-col gap-8">
 		<section v-if="actions.length || forms.length" class="flex flex-wrap justify-end gap-2">
 			<ActionButton
 				v-for="action in actions"
@@ -49,7 +49,7 @@ const tabItems = computed(() =>
 				:form-id="form.id"
 			/>
 		</section>
-		<section v-if="stats.length" class="flex flex-wrap gap-3">
+		<section v-if="stats.length" class="flex flex-wrap gap-4">
 			<Stat v-for="stat in stats" :section-id="sectionId" :page-id="pageId" :stat-id="stat.id" />
 		</section>
 		<section v-if="markdowns.length" class="flex flex-col items-center gap-10">
