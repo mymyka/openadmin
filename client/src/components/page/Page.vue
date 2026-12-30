@@ -34,7 +34,7 @@ const tabItems = computed(() =>
 </script>
 
 <template>
-	<div class="flex flex-col gap-8">
+	<div class="flex flex-col gap-12">
 		<section v-if="actions.length || forms.length" class="flex flex-wrap justify-end gap-2">
 			<ActionButton
 				v-for="action in actions"
