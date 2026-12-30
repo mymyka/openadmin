@@ -5,7 +5,7 @@
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 from fastapi import params as fastapi_params
 from openadmin import spec
 
@@ -494,7 +494,12 @@ class AdminPage:
         item: spec.ActionComponent,
         fastapi_decorator: Callable,
     ):
-        def _(func: Callable[..., spec.Action | Awaitable[spec.Action]]) -> Callable:
+        def _(
+            func: Callable[
+                ...,
+                spec.Action | Awaitable[spec.Action] | Response | Awaitable[Response],
+            ],
+        ) -> Callable:
             item["fields"] = utils.merge_config(
                 utils.get_form_fields(func), item["fields"]
             )
