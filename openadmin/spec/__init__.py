@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-from .action import Action, ActionComponent, ActionResponse
+from .action import Action, ActionComponent, ActionResponse, FileLinkResponse
 from .area_chart import AreaChart, AreaChartComponent
 from .bar_chart import (
     BarChart,
@@ -63,6 +63,7 @@ __all__ = [
     "Error",
     "FieldConfig",
     "FieldStyle",
+    "FileLinkResponse",
     "Form",
     "FormComponent",
     "FormResponse",

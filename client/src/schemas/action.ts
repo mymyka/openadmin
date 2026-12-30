@@ -26,9 +26,15 @@ export const actionComponentSchema = z.object({
 
 export type ActionComponent = z.infer<typeof actionComponentSchema>
 
+export const fileLinkResponseSchema = z.object({
+	filename: z.string(),
+	link: z.string(),
+})
+
 export const actionResponseSchema = z.object({
 	toast: z.string().optional(),
 	clipboard: z.string().optional(),
+	file: fileLinkResponseSchema.optional(),
 })
 
 export type ActionResponse = z.infer<typeof actionResponseSchema>

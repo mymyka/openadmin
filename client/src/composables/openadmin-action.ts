@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/vue-query"
 import { computed, type MaybeRefOrGetter, toValue } from "vue"
 import { toast } from "vue-sonner"
 import z from "zod"
+import { downloadBlob, downloadLink, filenameOfResponse, isFileResponse } from "@/lib/download"
 import { type ActionComponent, actionSchema as actionResultSchema } from "@/schemas/action"
 import { errorSchema } from "@/schemas/error"
 import { usePageSpec } from "./openadmin-page"
@@ -234,20 +235,27 @@ const useActionMutation = ({
 						},
 			)
 
-			const data = await response.json()
-
 			if (!response.ok) {
-				const error = errorSchema.parse(data)
+				const error = errorSchema.parse(await response.json())
 				toast.error(error.message)
 				throw error
 			}
 
-			const result = actionResultSchema.parse(data)
+			if (isFileResponse(response)) {
+				const filename = filenameOfResponse(response) ?? toValue(actionId)
+				downloadBlob(await response.blob(), filename)
+				return null
+			}
+
+			const result = actionResultSchema.parse(await response.json())
 			const message = typeof result === "string" ? result : result?.toast
 			if (message) toast.success(message)
 
 			const clipboard = typeof result === "string" ? undefined : result?.clipboard
 			if (clipboard) await navigator.clipboard.writeText(clipboard)
+
+			const file = typeof result === "string" ? undefined : result?.file
+			if (file) downloadLink(file.link, file.filename)
 
 			return result
 		},
