@@ -35,7 +35,6 @@ class ActionResponse(TypedDict):
     toast: NotRequired[str]
     clipboard: NotRequired[str]
     file: NotRequired[FileLinkResponse]
-    markdown: NotRequired[str]
 
 
 type Action = ActionResponse | None | str
