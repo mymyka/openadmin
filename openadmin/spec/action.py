@@ -26,9 +26,15 @@ class ActionComponent(TypedDict):
     query: JsonSchema | None
 
 
+class FileLinkResponse(TypedDict):
+    filename: str
+    link: str
+
+
 class ActionResponse(TypedDict):
     toast: NotRequired[str]
     clipboard: NotRequired[str]
+    file: NotRequired[FileLinkResponse]
 
 
 type Action = ActionResponse | None | str
