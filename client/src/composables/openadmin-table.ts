@@ -42,7 +42,7 @@ export const useTable = ({
 
 	const searchQuery = ref("")
 	const pageIndex = ref(1)
-	const perPage = ref(50)
+	const perPage = ref(25)
 
 	const hasSearch = computed(() => !!table.value?.query?.properties?.search)
 
