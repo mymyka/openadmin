@@ -35,6 +35,5 @@ async def logout(req: Request) -> None:
 @auth.profile()
 async def profile(_: Request) -> Profile:
     return {
-        "avatar": "",
-        "username": "",
+        "username": "Test user",
     }

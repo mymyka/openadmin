@@ -124,7 +124,6 @@ class AdminAuth:
     ) -> Callable[..., Profile | Awaitable[Profile]]:
         def _() -> Profile:
             return {
-                "avatar": "",
                 "username": "Default user",
             }
 
