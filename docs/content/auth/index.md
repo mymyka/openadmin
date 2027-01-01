@@ -31,6 +31,7 @@ Each decorator just stores the function you give it — it doesn't wrap or alter
 
 - **`login_func(req, login_req)`** — receives a `LoginReq` (`{username: str, password: str}`, a pydantic model). Raise an `HTTPException` to reject the credentials; return normally to accept them. This is where you'd typically write something into `req.session`.
 - **`authenticate_func(req)`** — runs as a dependency on **every** request under `/api/*`, i.e. every stat, table, form, action, chart, and markdown endpoint on every page. Raise an `HTTPException` (typically 401) to reject the request; return normally to allow it.
+- **`profile_func(req)`** — registered with `@auth.profile()`, returns a `Profile` (`username`, `avatar`, both optional) shown in the sidebar menu. It is served at `GET /auth/profile`, behind `authenticate_func`. Without an `avatar`, the panel loads one from [DiceBear](https://www.dicebear.com), seeded with the username.
 - **`logout_func(req)`** — typically clears `req.session`. It runs behind `authenticate_func` itself, so a caller must already be authenticated to log out.
 
 ## How `AdminPanel` wires them up

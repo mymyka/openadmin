@@ -3,10 +3,32 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useForm } from "@tanstack/vue-form"
-import { useMutation, useQueryClient } from "@tanstack/vue-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query"
 import { toast } from "vue-sonner"
 import { errorSchema } from "@/schemas/error"
 import { type Login, loginSchema } from "@/schemas/login"
+import { type Profile, profileSchema } from "@/schemas/profile"
+import type { AppError } from "@/types/errors"
+
+const PROFILE_QUERY_KEY = ["openadmin-profile"]
+
+export const useProfile = () => {
+	return useQuery<Profile, AppError>({
+		queryKey: PROFILE_QUERY_KEY,
+		retry: false,
+		queryFn: async () => {
+			const response = await fetch("auth/profile")
+			const data = await response.json()
+
+			if (!response.ok) {
+				const error = errorSchema.parse(data)
+				throw { ...error, status: response.status } satisfies AppError
+			}
+
+			return profileSchema.parse(data)
+		},
+	})
+}
 
 export const useLoginForm = ({ onSuccess }: { onSuccess?: () => void } = {}) => {
 	const { mutate } = useLogin({ onSuccess })
@@ -42,6 +64,7 @@ export const useLogout = () => {
 			}
 		},
 		onSuccess: () => {
+			queryClient.removeQueries({ queryKey: PROFILE_QUERY_KEY })
 			queryClient.invalidateQueries({ queryKey: ["openadmin-spec"] })
 		},
 	})
@@ -66,6 +89,7 @@ const useLogin = ({ onSuccess }: { onSuccess?: () => void } = {}) => {
 			}
 		},
 		onSuccess: () => {
+			queryClient.invalidateQueries({ queryKey: PROFILE_QUERY_KEY })
 			queryClient.invalidateQueries({ queryKey: ["openadmin-spec"] })
 			onSuccess?.()
 		},

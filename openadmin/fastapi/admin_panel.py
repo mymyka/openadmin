@@ -174,6 +174,13 @@ class AdminPanel:
                 description="Log out user route",
                 dependencies=[create_authenticate_dep(self.auth.authenticate_func)],
             )(self.auth.logout_func)
+            self.auth_router.get(
+                "/profile",
+                status_code=status.HTTP_200_OK,
+                summary="Get profile",
+                description="Get current user profile",
+                dependencies=[create_authenticate_dep(self.auth.authenticate_func)],
+            )(self.auth.profile_func)
 
         if self.workspaces:
             self.workspaces_router.get(

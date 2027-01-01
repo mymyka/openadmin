@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
 <script setup lang="ts">
-import { RouterLink, useRoute, useRouter } from "vue-router"
+import { RouterLink, useRoute } from "vue-router"
 import {
 	Sidebar,
 	SidebarContent,
@@ -19,24 +19,15 @@ import {
 	SidebarMenuItem,
 	SidebarRail,
 } from "@/components/ui/sidebar"
-import { useLogout } from "@/composables/auth"
 import { useSpec } from "@/composables/openadmin-spec"
 import { useColor } from "@/composables/colors"
 import type { Color } from "@/schemas/color"
 import { Icon } from "@iconify/vue"
+import ProfileMenu from "@/components/dashboard/ProfileMenu.vue"
 import WorkspaceSwitcher from "@/components/dashboard/WorkspaceSwitcher.vue"
 
 const { data: spec } = useSpec()
 const route = useRoute()
-const router = useRouter()
-const { mutate: logout } = useLogout()
-
-function handleLogout() {
-	logout(undefined, {
-		onSuccess: () => router.push({ name: "login" }),
-	})
-}
-
 function pageColorStyle(color: Color | null) {
 	if (!color) return null
 	return useColor(color).style.value
@@ -80,14 +71,7 @@ function pageColorStyle(color: Color | null) {
 			</SidebarGroup>
 		</SidebarContent>
 		<SidebarFooter>
-			<SidebarMenu>
-				<SidebarMenuItem>
-					<SidebarMenuButton tooltip="Logout" @click="handleLogout">
-						<Icon icon="lucide:log-out" />
-						<span>Logout</span>
-					</SidebarMenuButton>
-				</SidebarMenuItem>
-			</SidebarMenu>
+			<ProfileMenu />
 		</SidebarFooter>
 		<SidebarRail />
 	</Sidebar>
